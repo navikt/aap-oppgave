@@ -251,6 +251,58 @@ internal class FilterRepositoryTest {
     }
 
     @Test
+    fun `Lagrer og oppdaterer kant i kant og kravdato på filter`() {
+        dataSource.transaction { connection ->
+            val filterRepo = FilterRepository(connection)
+            val filterId = filterRepo.opprett(
+                OpprettFilter(
+                    navn = "Ny sak etter opphør",
+                    beskrivelse = "Ny sak etter opphør",
+                    opprettetAv = "test",
+                    opprettetTidspunkt = LocalDateTime.now(),
+                    kunKantIKant = true,
+                    kravdatoFom = LocalDate.of(2026, 1, 1),
+                    kravdatoTom = LocalDate.of(2026, 1, 31),
+                )
+            )
+            val vanligFilterId = filterRepo.opprett(
+                OpprettFilter(
+                    navn = "Vanlig",
+                    beskrivelse = "Vanlig",
+                    opprettetAv = "test",
+                    opprettetTidspunkt = LocalDateTime.now()
+                )
+            )
+
+            val opprettet = filterRepo.hent(filterId)!!
+            assertThat(opprettet.kunKantIKant).isTrue()
+            assertThat(opprettet.kravdatoFom).isEqualTo(LocalDate.of(2026, 1, 1))
+            assertThat(opprettet.kravdatoTom).isEqualTo(LocalDate.of(2026, 1, 31))
+            assertThat(filterRepo.hentForEnheter(null).single { it.id == filterId }.kunKantIKant).isTrue()
+            val vanlig = filterRepo.hent(vanligFilterId)!!
+            assertThat(vanlig.kunKantIKant).isFalse()
+            assertThat(vanlig.kravdatoFom).isNull()
+            assertThat(vanlig.kravdatoTom).isNull()
+
+            filterRepo.oppdater(
+                OppdaterFilter(
+                    id = filterId,
+                    navn = "Ny sak etter opphør",
+                    beskrivelse = "Ny sak etter opphør",
+                    kunKantIKant = false,
+                    kravdatoFom = null,
+                    kravdatoTom = LocalDate.of(2026, 2, 1),
+                )
+            )
+
+            val oppdatert = filterRepo.hent(filterId)!!
+            assertThat(oppdatert.kunKantIKant).isFalse()
+            assertThat(oppdatert.kravdatoFom).isNull()
+            assertThat(oppdatert.kravdatoTom).isEqualTo(LocalDate.of(2026, 2, 1))
+        }
+    }
+
+    @Test
     fun `Opprett filter med type KVALITETSSIKRING og hent det ut igjen`() {
         dataSource.transaction { connection ->
             val filterRepo = FilterRepository(connection)

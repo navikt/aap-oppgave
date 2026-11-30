@@ -66,6 +66,9 @@ data class FilterDriftResponse(
     val ekskluderteMarkeringer: List<MarkeringForBehandling>,
     val behandlingOpprettetFom: LocalDate?,
     val behandlingOpprettetTom: LocalDate?,
+    val kunKantIKant: Boolean,
+    val kravdatoFom: LocalDate?,
+    val kravdatoTom: LocalDate?,
     val opprettetAv: String,
     val opprettetTidspunkt: LocalDateTime,
     val endretAv: String?,
@@ -83,6 +86,9 @@ data class FilterDriftRequest(
     val markeringer: List<MarkeringDriftRequest> = emptyList(),
     val behandlingOpprettetFom: LocalDate? = null,
     val behandlingOpprettetTom: LocalDate? = null,
+    val kunKantIKant: Boolean = false,
+    val kravdatoFom: LocalDate? = null,
+    val kravdatoTom: LocalDate? = null,
 )
 
 data class EnhetDriftRequest(
