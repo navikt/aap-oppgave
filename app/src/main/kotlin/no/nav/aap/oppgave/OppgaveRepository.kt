@@ -1109,7 +1109,7 @@ class OppgaveRepository(private val connection: DBConnection) {
 
     // Oppgaver uten maksdato skal alltid ligge sist, uavhengig av rekkefølge
     private fun oppgaveNullhåndtering(sortBy: OppgaveSorteringFelt?): String =
-        if (sortBy == OppgaveSorteringFelt.MAKSDATO_SP) " NULLS LAST" else ""
+        if (sortBy == OppgaveSorteringFelt.MAKSDATO_SP || sortBy == OppgaveSorteringFelt.HASTEMARKERT_DATO) " NULLS LAST" else ""
 
     private fun oppgaveRekkefølge(sortOrder: OppgaveSorteringRekkefølge): Rekkefølge {
         return when (sortOrder) {
