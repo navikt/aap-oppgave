@@ -3,6 +3,7 @@ package no.nav.aap.oppgave.oppdater.hendelse
 import no.nav.aap.oppgave.AvklaringsbehovKode
 import no.nav.aap.oppgave.verdityper.Behandlingstype
 import no.nav.aap.postmottak.kontrakt.avklaringsbehov.Status
+import no.nav.aap.postmottak.kontrakt.behandling.TypeBehandling
 import no.nav.aap.postmottak.kontrakt.hendelse.DokumentflytStoppetHendelse
 import org.slf4j.LoggerFactory
 
@@ -57,9 +58,10 @@ private fun DokumentflytStoppetHendelse.utledVenteinformasjonFraPostmottak(): Ve
 
 private fun no.nav.aap.postmottak.kontrakt.behandling.TypeBehandling.tilBehandlingstype() =
     when (this) {
-        no.nav.aap.postmottak.kontrakt.behandling.TypeBehandling.Fordeling -> Behandlingstype.FORDELING
-        no.nav.aap.postmottak.kontrakt.behandling.TypeBehandling.DokumentHåndtering -> Behandlingstype.DOKUMENT_HÅNDTERING
-        no.nav.aap.postmottak.kontrakt.behandling.TypeBehandling.Journalføring -> Behandlingstype.JOURNALFØRING
+        TypeBehandling.Fordeling -> Behandlingstype.FORDELING
+        TypeBehandling.DokumentHåndtering -> Behandlingstype.DOKUMENT_HÅNDTERING
+        TypeBehandling.Journalføring -> Behandlingstype.JOURNALFØRING
+        TypeBehandling.Under18 -> Behandlingstype.UNDER_18
     }
 
 

@@ -1,8 +1,8 @@
 [versions]
-komponenter = "3.0.3"
-tilgang = "1.0.244"
-behandlingsflytVersjon = "0.0.684"
-postmottakVersjon = "6.0.14"
+komponenter = "3.0.5"
+tilgang = "1.0.247"
+behandlingsflytVersjon = "0.0.686"
+postmottakVersjon = "6.0.17"
 dokumentinnhenting = "0.0.13"
 
 [libraries]
