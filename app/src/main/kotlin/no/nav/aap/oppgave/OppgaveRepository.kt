@@ -1095,6 +1095,15 @@ class OppgaveRepository(private val connection: DBConnection) {
             OppgaveSorteringFelt.TILBAKEKREVINGS_BELOP -> "t.belop"
             OppgaveSorteringFelt.MAKSDATO_SP ->
                 "(SELECT gs.maksdato FROM GJENSTAENDE_SYKEDAGER gs WHERE gs.behandling_ref = OPPGAVE.behandling_ref)"
+
+            OppgaveSorteringFelt.HASTEMARKERT_DATO ->
+                """
+                (SELECT CASE WHEN m.hendelse_type IS DISTINCT FROM 'FJERNET' THEN m.opprettet_tid END
+                 FROM MARKERING m
+                 WHERE m.behandling_ref = OPPGAVE.behandling_ref AND m.markering_type = 'HASTER'
+                 ORDER BY m.opprettet_tid DESC
+                 LIMIT 1)
+                """.trimIndent()
         }
     }
 

@@ -11,6 +11,7 @@ enum class OppgaveSorteringFelt {
     RESERVERT_AV,
     TILBAKEKREVINGS_BELOP,
     MAKSDATO_SP,
+    HASTEMARKERT_DATO,
 }
 
 enum class OppgaveSorteringRekkefølge {
