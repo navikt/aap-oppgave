@@ -10,6 +10,7 @@ enum class FilterType {
     GENERELL,
     ALLE_OPPGAVER,
     KVALITETSSIKRING,
+    HASTEMARKERING
 }
 
 data class Filter(
@@ -86,5 +87,6 @@ fun FilterType.tilDto(): FilterTypeDto {
         FilterType.GENERELL -> FilterTypeDto.GENERELL
         FilterType.ALLE_OPPGAVER -> FilterTypeDto.ALLE_OPPGAVER
         FilterType.KVALITETSSIKRING -> FilterTypeDto.KVALITETSSIKRING
+        FilterType.HASTEMARKERING -> FilterTypeDto.HASTEMARKERING
     }
 }

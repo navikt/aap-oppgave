@@ -7,7 +7,6 @@ import no.nav.aap.komponenter.dbtest.TestDataSource
 import no.nav.aap.oppgave.enhet.Enhet
 import no.nav.aap.oppgave.filter.Filter
 import no.nav.aap.oppgave.filter.FilterType
-import no.nav.aap.oppgave.GjenståendeSykedagerGrunnlag
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedager
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
 import no.nav.aap.oppgave.liste.OppgaveSorteringFelt
@@ -482,6 +481,62 @@ class OppgaveRepositoryTest {
             )
         }
         assertThat(mine.map { it.behandlingRef }).containsExactly(senest, tidligst, utenMaksdato)
+    }
+
+    @Test
+    fun `Sorterer oppgaver etter dato for hastemarkering i stigende og synkende rekkefølge`() {
+        val tidligHastemarkering = UUID.randomUUID()
+        val senHastemarkering = UUID.randomUUID()
+        val utenMarkering = UUID.randomUUID()
+        opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = senHastemarkering)
+        opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = utenMarkering)
+        opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = tidligHastemarkering)
+
+        dataSource.transaction { connection ->
+            val markeringRepository = MarkeringRepository(connection)
+            markeringRepository.lagreMarkeringHendelse(
+                tidligHastemarkering,
+                Markering(
+                    MarkeringForBehandling.HASTER,
+                    "test",
+                    opprettetAv = "test",
+                    opprettetTidspunkt = LocalDateTime.of(2026, 1, 1, 0, 0),
+                    hendelseType = MarkeringHendelseType.OPPRETTET
+                )
+            )
+            markeringRepository.lagreMarkeringHendelse(
+                senHastemarkering,
+                Markering(
+                    MarkeringForBehandling.HASTER,
+                    "test",
+                    opprettetAv = "test",
+                    opprettetTidspunkt = LocalDateTime.of(2026, 1, 2, 0, 0),
+                    hendelseType = MarkeringHendelseType.OPPRETTET
+                )
+            )
+        }
+
+        val stigende = dataSource.transaction { connection ->
+            OppgaveRepository(connection).finnOppgaver(
+                filter(enheter = setOf(ENHET_NAV_ENEBAKK)),
+                sortBy = OppgaveSorteringFelt.HASTEMARKERT_DATO,
+                rekkefølge = OppgaveSorteringRekkefølge.ASC,
+                hastemarkeringerFørst = true
+            ).oppgaver
+        }
+        assertThat(stigende.map { it.behandlingRef })
+            .containsExactly(tidligHastemarkering, senHastemarkering, utenMarkering)
+
+        val synkende = dataSource.transaction { connection ->
+            OppgaveRepository(connection).finnOppgaver(
+                filter(enheter = setOf(ENHET_NAV_ENEBAKK)),
+                sortBy = OppgaveSorteringFelt.HASTEMARKERT_DATO,
+                rekkefølge = OppgaveSorteringRekkefølge.DESC,
+                hastemarkeringerFørst = true
+            ).oppgaver
+        }
+        assertThat(synkende.map { it.behandlingRef })
+            .containsExactly(senHastemarkering, tidligHastemarkering, utenMarkering)
     }
 
     @Test
