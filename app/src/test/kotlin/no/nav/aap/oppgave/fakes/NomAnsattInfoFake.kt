@@ -72,7 +72,7 @@ private fun genererAnsattInfoBatchRespons(body: String): String {
                 }
             """.trimIndent()
         } else {
-            val sluttdato = if (ident == "000011111") "\"${LocalDate.now().minusDays(10)}\"" else "null"
+            val sluttdato = if (ident == "NayVeileder123") "\"${LocalDate.now().minusDays(10)}\"" else "null"
             """
             {
                 "id": "$ident",

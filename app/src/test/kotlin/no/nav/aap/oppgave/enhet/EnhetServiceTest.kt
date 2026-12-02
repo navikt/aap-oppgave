@@ -827,6 +827,10 @@ class EnhetServiceTest {
             override fun hentMedlemmerIGruppe(enhetsnummer: String): GroupMembers {
                 return GroupMembers()
             }
+
+            override fun hentMedlemmerMedRolle(rolle: String): GroupMembers {
+                return GroupMembers()
+            }
         }
 
         val nomGateway = object : SkjermingGateway {

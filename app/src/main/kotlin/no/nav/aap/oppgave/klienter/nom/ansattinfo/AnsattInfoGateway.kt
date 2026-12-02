@@ -16,7 +16,7 @@ import no.nav.aap.komponenter.httpklient.httpclient.tokenprovider.azurecc.AzureM
 
 interface AnsattInfoGateway {
     fun hentAnsattNavnHvisFinnes(navIdent: String): String?
-    fun hentAnsattstatuser(navIdent: List<String>): List<NomBatchData>}
+    fun hentAnsattStatuser(navIdent: List<String>): List<NomBatchData>}
 
 class NomApiGateway
 private constructor(
@@ -76,12 +76,12 @@ private constructor(
         return requireNotNull(restClient.post(uri = graphqlUrl, request = httpRequest))
     }
 
-    private fun ansattInfoQuery(request: AnsattInfoBatchRequest): AnsattInfoRespons {
+    private fun ansattInfoQuery(request: AnsattInfoBatchRequest): AnsattInfoBatchRespons {
         val httpRequest = PostRequest(body = request)
         return requireNotNull(restClient.post(uri = graphqlUrl, request = httpRequest))
     }
 
-    override fun hentAnsattstatuser(navIdent: List<String>): List<NomBatchData> {
+    override fun hentAnsattStatuser(navIdent: List<String>): List<NomBatchData> {
         val request = AnsattInfoBatchRequest(sluttetQuery, AnsattInfoBatchVariables(navIdent))
         return checkNotNull(ansattInfoQuery(request).data?.ressurser) {
             "Mangler data i respons fra NOM"

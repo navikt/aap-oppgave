@@ -15,7 +15,9 @@ import no.nav.aap.oppgave.OppgaveId
 import no.nav.aap.oppgave.OppgaveRepository
 import no.nav.aap.oppgave.ReturInfo
 import no.nav.aap.oppgave.fakes.Fakes
+import no.nav.aap.oppgave.klienter.msgraph.MsGraphGateway
 import no.nav.aap.oppgave.klienter.nom.ansattinfo.NomApiGateway
+import no.nav.aap.oppgave.metrikker.prometheus
 import no.nav.aap.oppgave.opprettOppgave
 import no.nav.aap.oppgave.unleash.UnleashService
 import no.nav.aap.oppgave.unleash.UnleashServiceProvider
@@ -104,20 +106,21 @@ class FjernOppgaverFraDeaktiverteBrukereJobbTest {
         dataSource.transaction { connection ->
             OppgaveRepository(connection).reserverOppgave(
                 oppgaveId = OppgaveId(oppgaveId.id, oppgaveId.versjon),
-                reservertAvIdent = "000011111",
+                reservertAvIdent = "NayVeileder123",
                 endretAvIdent = "KELVIN",
                 reservertAvNavn = "Testine Testesen"
             )
         }
         val oppgave = hentOppgave(oppgaveId)
 
-        assertEquals("000011111", oppgave.reservertAv, "Reservasjon skal fjernes for ansatt som har sluttet")
+        assertEquals("NayVeileder123", oppgave.reservertAv, "Reservasjon skal fjernes for ansatt som har sluttet")
 
         dataSource.transaction {
             FjernOppgaverFraDeaktiverteBrukereJobb(
                 OppgaveRepository(it),
                 FlytJobbRepository(it),
-                NomApiGateway.withClientCredentialsRestClient()
+                NomApiGateway.withClientCredentialsRestClient(),
+                MsGraphGateway(prometheus)
             ).utfør(JobbInput(FjernOppgaverFraDeaktiverteBrukereJobb))
         }
 
@@ -127,32 +130,63 @@ class FjernOppgaverFraDeaktiverteBrukereJobbTest {
     }
 
     @Test
-    fun `Reservasjon beholdes for aktiv ansatt`() {
+    fun `Reservasjon beholdes for aktiv ansatt med aap rolle`() {
         val oppgaveId = opprettOppgaveWrapper()
 
         dataSource.transaction { connection ->
             OppgaveRepository(connection).reserverOppgave(
                 oppgaveId = OppgaveId(oppgaveId.id, oppgaveId.versjon),
-                reservertAvIdent = "000022222",
+                reservertAvIdent = "KontorVeileder123",
                 endretAvIdent = "KELVIN",
                 reservertAvNavn = "Testine Testesen"
             )
         }
         val oppgave = hentOppgave(oppgaveId)
 
-        assertEquals("000022222", oppgave.reservertAv, "Reservasjon skal beholdes for aktiv ansatt")
+        assertEquals("KontorVeileder123", oppgave.reservertAv, "Reservasjon skal beholdes for aktiv ansatt")
 
         dataSource.transaction {
             FjernOppgaverFraDeaktiverteBrukereJobb(
                 OppgaveRepository(it),
                 FlytJobbRepository(it),
-                NomApiGateway.withClientCredentialsRestClient()
+                NomApiGateway.withClientCredentialsRestClient(),
+                MsGraphGateway(prometheus)
             ).utfør(JobbInput(FjernOppgaverFraDeaktiverteBrukereJobb))
         }
 
         val oppgaveEtterJobb = hentOppgave(oppgaveId)
 
-        assertEquals("000022222", oppgaveEtterJobb.reservertAv, "Reservasjon skal beholdes for aktiv ansatt")
+        assertEquals("KontorVeileder123", oppgaveEtterJobb.reservertAv, "Reservasjon skal beholdes for aktiv ansatt")
+    }
+
+    @Test
+    fun `Reservasjon beholdes ikke for aktiv ansatt uten aap rolle`() {
+        val oppgaveId = opprettOppgaveWrapper()
+
+        dataSource.transaction { connection ->
+            OppgaveRepository(connection).reserverOppgave(
+                oppgaveId = OppgaveId(oppgaveId.id, oppgaveId.versjon),
+                reservertAvIdent = "ansattUtenAapRolle",
+                endretAvIdent = "KELVIN",
+                reservertAvNavn = "Testine Testesen"
+            )
+        }
+        val oppgave = hentOppgave(oppgaveId)
+
+        assertEquals("ansattUtenAapRolle", oppgave.reservertAv, "Reservasjon skal beholdes for aktiv ansatt")
+
+        dataSource.transaction {
+            FjernOppgaverFraDeaktiverteBrukereJobb(
+                OppgaveRepository(it),
+                FlytJobbRepository(it),
+                NomApiGateway.withClientCredentialsRestClient(),
+                MsGraphGateway(prometheus)
+            ).utfør(JobbInput(FjernOppgaverFraDeaktiverteBrukereJobb))
+        }
+
+        val oppgaveEtterJobb = hentOppgave(oppgaveId)
+
+        assertEquals(null, oppgaveEtterJobb.reservertAv, "Reservasjon skal beholdes for aktiv ansatt")
     }
 
     @Test
@@ -166,7 +200,8 @@ class FjernOppgaverFraDeaktiverteBrukereJobbTest {
             FjernOppgaverFraDeaktiverteBrukereJobb(
                 OppgaveRepository(it),
                 FlytJobbRepository(it),
-                NomApiGateway.withClientCredentialsRestClient()
+                NomApiGateway.withClientCredentialsRestClient(),
+                MsGraphGateway(prometheus)
             ).utfør(JobbInput(FjernOppgaverFraDeaktiverteBrukereJobb))
         }
 
@@ -182,13 +217,13 @@ class FjernOppgaverFraDeaktiverteBrukereJobbTest {
         dataSource.transaction { connection ->
             OppgaveRepository(connection).reserverOppgave(
                 oppgaveId = OppgaveId(oppgaveId1.id, oppgaveId1.versjon),
-                reservertAvIdent = "000011111",
+                reservertAvIdent = "NayVeileder123",
                 endretAvIdent = "KELVIN",
                 reservertAvNavn = "Testine Testesen"
             )
             OppgaveRepository(connection).reserverOppgave(
                 oppgaveId = OppgaveId(oppgaveId2.id, oppgaveId2.versjon),
-                reservertAvIdent = "000011111",
+                reservertAvIdent = "NayVeileder123",
                 endretAvIdent = "KELVIN",
                 reservertAvNavn = "Testine Testesen"
             )
@@ -197,14 +232,15 @@ class FjernOppgaverFraDeaktiverteBrukereJobbTest {
         val oppgave1 = hentOppgave(oppgaveId1)
         val oppgave2 = hentOppgave(oppgaveId2)
 
-        assertEquals("000011111", oppgave1.reservertAv)
-        assertEquals("000011111", oppgave2.reservertAv)
+        assertEquals("NayVeileder123", oppgave1.reservertAv)
+        assertEquals("NayVeileder123", oppgave2.reservertAv)
 
         dataSource.transaction {
             FjernOppgaverFraDeaktiverteBrukereJobb(
                 OppgaveRepository(it),
                 FlytJobbRepository(it),
-                NomApiGateway.withClientCredentialsRestClient()
+                NomApiGateway.withClientCredentialsRestClient(),
+                MsGraphGateway(prometheus)
             ).utfør(JobbInput(FjernOppgaverFraDeaktiverteBrukereJobb))
 
         }
@@ -236,7 +272,8 @@ class FjernOppgaverFraDeaktiverteBrukereJobbTest {
             FjernOppgaverFraDeaktiverteBrukereJobb(
                 OppgaveRepository(it),
                 FlytJobbRepository(it),
-                NomApiGateway.withClientCredentialsRestClient()
+                NomApiGateway.withClientCredentialsRestClient(),
+                MsGraphGateway(prometheus)
             ).utfør(JobbInput(FjernOppgaverFraDeaktiverteBrukereJobb))
         }
 

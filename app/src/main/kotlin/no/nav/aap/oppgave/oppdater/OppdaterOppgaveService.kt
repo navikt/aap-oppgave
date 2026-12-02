@@ -666,22 +666,22 @@ class OppdaterOppgaveService(
             return
         }
 
+
+        if (!sammeSaksbehandlerType(forrigeAvklaringsbehovKode, avklaringsbehovHendelse.avklaringsbehovKode)) {
+            log.info("Ingen automatisk tilordning av oppgave(id=${eksisterendeOppgaveId.id}): Forskjellig saksbehandler-type mellom $forrigeAvklaringsbehovKode og ${avklaringsbehovHendelse.avklaringsbehovKode}")
+            return
+        }
+
         if (harSluttetEllerFinnesIkke(hvemLøsteForrigeIdent)) {
             log.info("Ingen automatisk tilordning av oppgave(id=${eksisterendeOppgaveId.id}): $hvemLøsteForrigeIdent kan ikke ha reservasjon på oppgaver")
             return
         }
 
-        if (sammeSaksbehandlerType(forrigeAvklaringsbehovKode, avklaringsbehovHendelse.avklaringsbehovKode)) {
-            log.info("Prøver å tilordne oppgave(id=${eksisterendeOppgaveId.id}) automatisk til: $hvemLøsteForrigeIdent. Gjenåpnet: $gjenåpnerOppgave")
-            reserverOppgaveService.reserverOppgaveUtenTilgangskontroll(
-                oppgaveOppdatering.referanse,
-                hvemLøsteForrigeIdent
-            )
-            return
-        }
-
-        log.info("Ingen automatisk tilordning av oppgave(id=${eksisterendeOppgaveId.id}): Forskjellig saksbehandler-type mellom $forrigeAvklaringsbehovKode og ${avklaringsbehovHendelse.avklaringsbehovKode}")
-
+        log.info("Prøver å tilordne oppgave(id=${eksisterendeOppgaveId.id}) automatisk til: $hvemLøsteForrigeIdent. Gjenåpnet: $gjenåpnerOppgave")
+        reserverOppgaveService.reserverOppgaveUtenTilgangskontroll(
+            oppgaveOppdatering.referanse,
+            hvemLøsteForrigeIdent
+        )
     }
 
     private fun sendOppgaveStatusOppdatert(behandlingsreferanse: UUID) {
@@ -699,7 +699,7 @@ class OppdaterOppgaveService(
 
 
     private fun harSluttetEllerFinnesIkke(ident: String): Boolean {
-        val ansattInfo = ansattInfoGateway.hentAnsattstatuser(listOf(ident)).single { it.id == ident }
+        val ansattInfo = ansattInfoGateway.hentAnsattStatuser(listOf(ident)).single { it.id == ident }
         return harSluttetEllerFinnesIkke(ansattInfo)
     }
 
