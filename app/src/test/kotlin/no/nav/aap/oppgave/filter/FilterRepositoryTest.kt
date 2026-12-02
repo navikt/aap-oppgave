@@ -273,9 +273,7 @@ internal class FilterRepositoryTest {
             )
 
             assertThat(filterRepo.hent(filterId)!!.kunNySakEtterOpphør).isTrue()
-            assertThat(filterRepo.hent(filterId)!!.tilResponse().erNySakEtterOpphørKø).isTrue()
             assertThat(filterRepo.hent(vanligFilterId)!!.kunNySakEtterOpphør).isFalse()
-            assertThat(filterRepo.hent(vanligFilterId)!!.tilResponse().erNySakEtterOpphørKø).isFalse()
             assertThat(filterRepo.hentForEnheter(null).first { it.id == filterId }.kunNySakEtterOpphør).isTrue()
         }
     }

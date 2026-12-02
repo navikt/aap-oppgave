@@ -39,8 +39,7 @@ data class Filter(
             navn = navn,
             beskrivelse = beskrivelse,
             type = type.tilDto(),
-            inneholderTilbakekreving = behandlingstyper.contains(Behandlingstype.TILBAKEKREVING),
-            erNySakEtterOpphørKø = kunNySakEtterOpphør,
+            inneholderTilbakekreving = behandlingstyper.contains(Behandlingstype.TILBAKEKREVING)
         )
     }
 }
