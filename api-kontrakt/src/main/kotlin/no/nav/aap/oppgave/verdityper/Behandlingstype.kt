@@ -15,5 +15,6 @@ enum class Behandlingstype(val fraBehandlingsflyt: Boolean) {
     // Fra postmottak
     FORDELING(false),
     DOKUMENT_HÅNDTERING(false),
-    JOURNALFØRING(false)
+    JOURNALFØRING(false),
+    UNDER_18(false),
 }

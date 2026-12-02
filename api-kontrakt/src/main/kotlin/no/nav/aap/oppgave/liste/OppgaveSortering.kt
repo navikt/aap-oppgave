@@ -13,6 +13,7 @@ enum class OppgaveSorteringFelt {
     MAKSDATO_SP,
     MAKSDATO_ARENA,
     KRAVDATO_ARENA,
+    HASTEMARKERT_DATO,
 }
 
 enum class OppgaveSorteringRekkefølge {
