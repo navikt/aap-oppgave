@@ -26,7 +26,7 @@ class NySakEtterOpphørArenaRepositoryTest {
     private val kantIKant = NySakEtterOpphørArena(
         erKantIKant = true,
         maksdato = LocalDate.of(2026, 1, 2),
-        kravdato = LocalDate.of(2026, 1, 5),
+        kravFradato = LocalDate.of(2026, 1, 5),
     )
 
     @Test
@@ -55,7 +55,7 @@ class NySakEtterOpphørArenaRepositoryTest {
 
     @Test
     fun `ny lagring overskriver eksisterende verdi`() {
-        val ikkeKantIKant = kantIKant.copy(erKantIKant = false, kravdato = LocalDate.of(2026, 2, 1))
+        val ikkeKantIKant = kantIKant.copy(erKantIKant = false, kravFradato = LocalDate.of(2026, 2, 1))
 
         dataSource.transaction { connection ->
             val repository = NySakEtterOpphørArenaRepository(connection)
@@ -65,6 +65,37 @@ class NySakEtterOpphørArenaRepositoryTest {
 
             assertEquals(ikkeKantIKant, repository.hent(behandlingRef))
             assertEquals(1, antallRader(connection, behandlingRef))
+        }
+    }
+
+    @Test
+    fun `lagrer og henter ny sak etter opphør uten krav fra og med-dato`() {
+        val utenKravFradato = kantIKant.copy(kravFradato = null)
+
+        dataSource.transaction { connection ->
+            val repository = NySakEtterOpphørArenaRepository(connection)
+
+            repository.lagre(behandlingRef, utenKravFradato)
+
+            assertEquals(utenKravFradato, repository.hent(behandlingRef))
+        }
+    }
+
+    @Test
+    fun `henter for flere behandlinger og utelater behandlinger uten data`() {
+        val annenBehandlingRef = UUID.randomUUID()
+        val annen = kantIKant.copy(erKantIKant = false)
+
+        dataSource.transaction { connection ->
+            val repository = NySakEtterOpphørArenaRepository(connection)
+
+            repository.lagre(behandlingRef, kantIKant)
+            repository.lagre(annenBehandlingRef, annen)
+
+            assertEquals(
+                mapOf(behandlingRef to kantIKant, annenBehandlingRef to annen),
+                repository.hentForBehandlinger(listOf(behandlingRef, annenBehandlingRef, UUID.randomUUID()))
+            )
         }
     }
 

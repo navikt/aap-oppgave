@@ -163,7 +163,8 @@ object OppgavelisteUtils {
             reservertAv = reservertAv,
             reservertAvNavn = reservertAvNavn,
             tilbakekrevingsVars = tilbakekrevingsVars?.tilDto(),
-            gjenståendeSykedager = gjenståendeSykedager?.tilDto()
+            gjenståendeSykedager = gjenståendeSykedager?.tilDto(),
+            nySakEtterOpphørArena = nySakEtterOpphørArena?.tilDto(),
         )
     }
 }

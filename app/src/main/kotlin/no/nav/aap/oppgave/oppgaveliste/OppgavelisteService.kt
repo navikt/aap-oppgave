@@ -20,6 +20,7 @@ import no.nav.aap.oppgave.liste.UtvidetOppgavelisteFilter
 import no.nav.aap.oppgave.markering.Markering
 import no.nav.aap.oppgave.markering.MarkeringRepository
 import no.nav.aap.oppgave.mottattdokument.MottattDokumentRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.oppgave.oppgaveliste.OppgavelisteUtils.hentPersonNavn
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtak
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
@@ -32,6 +33,7 @@ class OppgavelisteService(
     private val markeringRepository: MarkeringRepository,
     private val uføreVedtakRepository: UføreVedtakRepository,
     private val gjenståendeSykedagerRepository: GjenståendeSykedagerRepository,
+    private val nySakEtterOpphørArenaRepository: NySakEtterOpphørArenaRepository,
     private val ikkeBeslutterRepository: IkkeBeslutterRepository,
     private val mottattDokumentRepository: MottattDokumentRepository,
     private val enhetService: EnhetService,
@@ -124,7 +126,7 @@ class OppgavelisteService(
                 val markeringer = markeringRepository.hentGjeldendeMarkeringerForBehandling(behandlingRef)
                 val uføreVedtak = uføreVedtakRepository.hentAktiveUføreVedtakForBehandling(behandlingRef)
                 oppgave.leggPåMarkeringer(markeringer).leggPåUføreVedtak(uføreVedtak)
-            }.leggPåMottattDokument().leggPåGjenståendeSykedager().leggPåIkkeBesluttere()
+            }.leggPåMottattDokument().leggPåGjenståendeSykedager().leggPåNySakEtterOpphørArena().leggPåIkkeBesluttere()
 
         return FinnOppgaverDto(
             oppgaver = oppgaver.filtrerPåTilgang(token, ident),
@@ -152,7 +154,8 @@ class OppgavelisteService(
                 uføreVedtakRepository.hentAktiveUføreVedtakForBehandling(it.behandlingRef)
             )
 
-        }.hentPersonNavn().leggPåMottattDokument().leggPåGjenståendeSykedager().leggPåIkkeBesluttere()
+        }.hentPersonNavn().leggPåMottattDokument().leggPåGjenståendeSykedager().leggPåNySakEtterOpphørArena()
+            .leggPåIkkeBesluttere()
 
         val (medMarkering, utenMarkering) = oppgaver.partition { it.markeringer.isNotEmpty() }
         return medMarkering + utenMarkering
@@ -214,6 +217,16 @@ class OppgavelisteService(
         val sykedagerPerBehandling = gjenståendeSykedagerRepository.hentForBehandlinger(map { it.behandlingRef })
         return map { oppgave ->
             oppgave.copy(gjenståendeSykedager = sykedagerPerBehandling[oppgave.behandlingRef])
+        }
+    }
+
+    private fun List<Oppgave>.leggPåNySakEtterOpphørArena(): List<Oppgave> {
+        if (isEmpty()) {
+            return this
+        }
+        val nySakPerBehandling = nySakEtterOpphørArenaRepository.hentForBehandlinger(map { it.behandlingRef })
+        return map { oppgave ->
+            oppgave.copy(nySakEtterOpphørArena = nySakPerBehandling[oppgave.behandlingRef])
         }
     }
 

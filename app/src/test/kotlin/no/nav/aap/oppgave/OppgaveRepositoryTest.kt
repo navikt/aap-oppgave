@@ -542,79 +542,61 @@ class OppgaveRepositoryTest {
     }
 
     @Test
-    fun `Filter for ny sak etter opphør tar bare med oppgaver som er kant i kant`() {
+    fun `Kø for ny sak etter opphør tar med førstegangsbehandlinger som er kant i kant eller har krav innen 30 dager etter maksdato`() {
+        val maksdato = LocalDate.of(2026, 1, 2)
         val kantIKant = UUID.randomUUID()
-        val ikkeKantIKant = UUID.randomUUID()
-        val utenArenaMaksdato = UUID.randomUUID()
-        val behandlinger = listOf(kantIKant, ikkeKantIKant, utenArenaMaksdato)
-        behandlinger.forEach {
+        val kantIKantUtenKravFradato = UUID.randomUUID()
+        val kravSammeDagSomMaksdato = UUID.randomUUID()
+        val krav30DagerEtterMaksdato = UUID.randomUUID()
+        val krav31DagerEtterMaksdato = UUID.randomUUID()
+        val ikkeKantIKantUtenKravFradato = UUID.randomUUID()
+        val utenArenaData = UUID.randomUUID()
+        val revurderingKantIKant = UUID.randomUUID()
+
+        listOf(
+            kantIKant, kantIKantUtenKravFradato, kravSammeDagSomMaksdato, krav30DagerEtterMaksdato,
+            krav31DagerEtterMaksdato, ikkeKantIKantUtenKravFradato, utenArenaData,
+        ).forEach { opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = it) }
+        opprettOppgaveMedDataSource(
+            enhet = ENHET_NAV_ENEBAKK,
+            behandlingRef = revurderingKantIKant,
+            behandlingstype = Behandlingstype.REVURDERING
+        )
+
+        dataSource.transaction { connection ->
+            val repository = NySakEtterOpphørArenaRepository(connection)
+            repository.lagre(kantIKant, NySakEtterOpphørArena(true, maksdato, maksdato.plusDays(60)))
+            repository.lagre(kantIKantUtenKravFradato, NySakEtterOpphørArena(true, maksdato, null))
+            repository.lagre(kravSammeDagSomMaksdato, NySakEtterOpphørArena(false, maksdato, maksdato))
+            repository.lagre(krav30DagerEtterMaksdato, NySakEtterOpphørArena(false, maksdato, maksdato.plusDays(30)))
+            repository.lagre(krav31DagerEtterMaksdato, NySakEtterOpphørArena(false, maksdato, maksdato.plusDays(31)))
+            repository.lagre(ikkeKantIKantUtenKravFradato, NySakEtterOpphørArena(false, maksdato, null))
+            repository.lagre(revurderingKantIKant, NySakEtterOpphørArena(true, maksdato, null))
+        }
+
+        val nySakKø = finnAlleOppgaver(filter(enheter = setOf(ENHET_NAV_ENEBAKK), kunNySakEtterOpphør = true))
+        assertThat(nySakKø.oppgaver.map { it.behandlingRef }).containsExactlyInAnyOrder(
+            kantIKant, kantIKantUtenKravFradato, kravSammeDagSomMaksdato, krav30DagerEtterMaksdato,
+        )
+        assertThat(nySakKø.antallTotalt).isEqualTo(4)
+    }
+
+    @Test
+    fun `Oppgaver i kø for ny sak etter opphør vises fortsatt i andre køer`() {
+        val kantIKant = UUID.randomUUID()
+        val utenArenaData = UUID.randomUUID()
+        listOf(kantIKant, utenArenaData).forEach {
             opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = it)
         }
         dataSource.transaction { connection ->
-            val repository = NySakEtterOpphørArenaRepository(connection)
-            repository.lagre(kantIKant, nySakEtterOpphør(erKantIKant = true, kravdato = LocalDate.of(2026, 1, 5)))
-            repository.lagre(ikkeKantIKant, nySakEtterOpphør(erKantIKant = false, kravdato = LocalDate.of(2026, 2, 1)))
+            NySakEtterOpphørArenaRepository(connection).lagre(
+                kantIKant,
+                NySakEtterOpphørArena(true, LocalDate.of(2026, 1, 2), null)
+            )
         }
-
-        val kantIKantKø = finnAlleOppgaver(filter(enheter = setOf(ENHET_NAV_ENEBAKK), kunKantIKant = true))
-        assertThat(kantIKantKø.oppgaver.map { it.behandlingRef }).containsExactly(kantIKant)
-        assertThat(kantIKantKø.antallTotalt).isEqualTo(1)
 
         val vanligKø = finnAlleOppgaver(filter(enheter = setOf(ENHET_NAV_ENEBAKK)))
-        assertThat(vanligKø.oppgaver.map { it.behandlingRef }).containsExactlyInAnyOrderElementsOf(behandlinger)
-    }
-
-    @Test
-    fun `kø-filter med kravdato fom og tom er inklusivt og utelater oppgaver uten kravdato`() {
-        val førFom = UUID.randomUUID()
-        val påFom = UUID.randomUUID()
-        val påTom = UUID.randomUUID()
-        val etterTom = UUID.randomUUID()
-        val utenKravdato = UUID.randomUUID()
-        listOf(førFom, påFom, påTom, etterTom, utenKravdato).forEach {
-            opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = it)
-        }
-        dataSource.transaction { connection ->
-            val repository = NySakEtterOpphørArenaRepository(connection)
-            repository.lagre(førFom, nySakEtterOpphør(kravdato = LocalDate.of(2026, 1, 9)))
-            repository.lagre(påFom, nySakEtterOpphør(kravdato = LocalDate.of(2026, 1, 10)))
-            repository.lagre(påTom, nySakEtterOpphør(kravdato = LocalDate.of(2026, 1, 20)))
-            repository.lagre(etterTom, nySakEtterOpphør(kravdato = LocalDate.of(2026, 1, 21)))
-        }
-
-        fun refs(fom: LocalDate?, tom: LocalDate?) = finnAlleOppgaver(
-            filter(enheter = setOf(ENHET_NAV_ENEBAKK), kravdatoFom = fom, kravdatoTom = tom)
-        ).oppgaver.map { it.behandlingRef }
-
-        assertThat(refs(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 20))).containsExactlyInAnyOrder(påFom, påTom)
-        assertThat(refs(LocalDate.of(2026, 1, 10), null)).containsExactlyInAnyOrder(påFom, påTom, etterTom)
-        assertThat(refs(null, LocalDate.of(2026, 1, 20))).containsExactlyInAnyOrder(førFom, påFom, påTom)
-    }
-
-    @Test
-    fun `kant i kant og kravdato kan kombineres i samme filter`() {
-        val kantIKantInnenfor = UUID.randomUUID()
-        val kantIKantUtenfor = UUID.randomUUID()
-        val ikkeKantIKantInnenfor = UUID.randomUUID()
-        listOf(kantIKantInnenfor, kantIKantUtenfor, ikkeKantIKantInnenfor).forEach {
-            opprettOppgaveMedDataSource(enhet = ENHET_NAV_ENEBAKK, behandlingRef = it)
-        }
-        dataSource.transaction { connection ->
-            val repository = NySakEtterOpphørArenaRepository(connection)
-            repository.lagre(kantIKantInnenfor, nySakEtterOpphør(erKantIKant = true, kravdato = LocalDate.of(2026, 1, 15)))
-            repository.lagre(kantIKantUtenfor, nySakEtterOpphør(erKantIKant = true, kravdato = LocalDate.of(2026, 3, 1)))
-            repository.lagre(ikkeKantIKantInnenfor, nySakEtterOpphør(erKantIKant = false, kravdato = LocalDate.of(2026, 1, 15)))
-        }
-
-        val resultat = finnAlleOppgaver(
-            filter(
-                enheter = setOf(ENHET_NAV_ENEBAKK),
-                kunKantIKant = true,
-                kravdatoFom = LocalDate.of(2026, 1, 1),
-                kravdatoTom = LocalDate.of(2026, 1, 31),
-            )
-        )
-        assertThat(resultat.oppgaver.map { it.behandlingRef }).containsExactly(kantIKantInnenfor)
+        assertThat(vanligKø.oppgaver.map { it.behandlingRef }).containsExactlyInAnyOrder(kantIKant, utenArenaData)
     }
 
     @Test
@@ -629,11 +611,11 @@ class OppgaveRepositoryTest {
             val repository = NySakEtterOpphørArenaRepository(connection)
             repository.lagre(
                 tidligMaksdatoSenKravdato,
-                NySakEtterOpphørArena(true, maksdato = LocalDate.of(2026, 1, 2), kravdato = LocalDate.of(2026, 3, 1))
+                NySakEtterOpphørArena(true, maksdato = LocalDate.of(2026, 1, 2), kravFradato = LocalDate.of(2026, 3, 1))
             )
             repository.lagre(
                 senMaksdatoTidligKravdato,
-                NySakEtterOpphørArena(true, maksdato = LocalDate.of(2026, 2, 2), kravdato = LocalDate.of(2026, 2, 3))
+                NySakEtterOpphørArena(true, maksdato = LocalDate.of(2026, 2, 2), kravFradato = LocalDate.of(2026, 2, 3))
             )
         }
 
@@ -654,8 +636,6 @@ class OppgaveRepositoryTest {
             .containsExactly(tidligMaksdatoSenKravdato, senMaksdatoTidligKravdato, utenArena)
     }
 
-    private fun nySakEtterOpphør(erKantIKant: Boolean = true, kravdato: LocalDate) =
-        NySakEtterOpphørArena(erKantIKant = erKantIKant, maksdato = LocalDate.of(2026, 1, 2), kravdato = kravdato)
 
     @Test
     fun `Filter for sykepenger utelater oppgaver uten opplysninger og uten sykepenger siste 26 uker`() {
@@ -1801,9 +1781,7 @@ class OppgaveRepositoryTest {
         kunMedGjenståendeSykedager: Boolean = false,
         behandlingOpprettetFom: LocalDate? = null,
         behandlingOpprettetTom: LocalDate? = null,
-        kunKantIKant: Boolean = false,
-        kravdatoFom: LocalDate? = null,
-        kravdatoTom: LocalDate? = null,
+        kunNySakEtterOpphør: Boolean = false,
     ): Filter {
         return Filter(
             id = 1,
@@ -1811,9 +1789,7 @@ class OppgaveRepositoryTest {
             beskrivelse = "beskrivelse",
             behandlingOpprettetFom = behandlingOpprettetFom,
             behandlingOpprettetTom = behandlingOpprettetTom,
-            kunKantIKant = kunKantIKant,
-            kravdatoFom = kravdatoFom,
-            kravdatoTom = kravdatoTom,
+            kunNySakEtterOpphør = kunNySakEtterOpphør,
             avklaringsbehovKoder = avklaringsbehovKoder,
             behandlingstyper = behandlingstyper,
             enheter = enheter,

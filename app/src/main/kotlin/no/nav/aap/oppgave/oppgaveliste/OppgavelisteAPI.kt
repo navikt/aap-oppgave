@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
 import no.nav.aap.oppgave.beslutter.IkkeBeslutterRepository
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import javax.sql.DataSource
 
 private val log = LoggerFactory.getLogger("oppgavelisteApi")
@@ -56,6 +57,7 @@ fun NormalOpenAPIRoute.oppgavelisteApi(
                         markeringRepository = MarkeringRepository(connection),
                         uføreVedtakRepository = UføreVedtakRepository(connection),
                         gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
+                        nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                         ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
                         mottattDokumentRepository = MottattDokumentRepository(connection),
                         enhetService = enhetService,

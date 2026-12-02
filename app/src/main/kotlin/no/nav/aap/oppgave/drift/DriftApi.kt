@@ -39,6 +39,7 @@ import no.nav.aap.tilgang.authorizedPost
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
 import no.nav.aap.oppgave.beslutter.IkkeBeslutterRepository
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.tilgang.DriftLes
 
 fun NormalOpenAPIRoute.driftApi(
@@ -74,6 +75,7 @@ fun NormalOpenAPIRoute.driftApi(
                         MarkeringRepository(connection),
                         UføreVedtakRepository(connection),
                         GjenståendeSykedagerRepository(connection),
+                        NySakEtterOpphørArenaRepository(connection),
                         IkkeBeslutterRepository(connection),
                         MottattDokumentRepository(connection),
                         enhetService,
@@ -130,9 +132,6 @@ fun NormalOpenAPIRoute.driftApi(
                                 markeringer = markeringFilter,
                                 behandlingOpprettetFom = request.behandlingOpprettetFom,
                                 behandlingOpprettetTom = request.behandlingOpprettetTom,
-                                kunKantIKant = request.kunKantIKant,
-                                kravdatoFom = request.kravdatoFom,
-                                kravdatoTom = request.kravdatoTom,
                                 endretAv = ident(),
                                 endretTidspunkt = LocalDateTime.now(),
                             )
@@ -148,9 +147,6 @@ fun NormalOpenAPIRoute.driftApi(
                                 markeringer = markeringFilter,
                                 behandlingOpprettetFom = request.behandlingOpprettetFom,
                                 behandlingOpprettetTom = request.behandlingOpprettetTom,
-                                kunKantIKant = request.kunKantIKant,
-                                kravdatoFom = request.kravdatoFom,
-                                kravdatoTom = request.kravdatoTom,
                                 type = request.type,
                                 opprettetAv = ident(),
                                 opprettetTidspunkt = LocalDateTime.now(),
@@ -214,9 +210,6 @@ private fun Filter.tilDriftResponse(enhetPerFilter: Map<Long, List<EnhetFilter>>
     ekskluderteMarkeringer = ekskluderteMarkeringer.toList(),
     behandlingOpprettetFom = behandlingOpprettetFom,
     behandlingOpprettetTom = behandlingOpprettetTom,
-    kunKantIKant = kunKantIKant,
-    kravdatoFom = kravdatoFom,
-    kravdatoTom = kravdatoTom,
     opprettetAv = opprettetAv,
     opprettetTidspunkt = opprettetTidspunkt,
     endretAv = endretAv,

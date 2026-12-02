@@ -1631,7 +1631,7 @@ class OppdaterOppgaveServiceTest {
         val kantIKant = NySakEtterOpphørArenaDto(
             erKantIKant = true,
             maksdato = LocalDate.of(2026, 1, 2),
-            kravdato = LocalDate.of(2026, 1, 5)
+            kravFradato = LocalDate.of(2026, 1, 5)
         )
 
         val hendelse = behandlingFlytHendelse(
@@ -1647,7 +1647,7 @@ class OppdaterOppgaveServiceTest {
         sendBehandlingFlytStoppetHendelse(hendelse)
 
         assertThat(hentNySakEtterOpphørArena(behandlingsref)).isEqualTo(
-            NySakEtterOpphørArena(erKantIKant = true, maksdato = LocalDate.of(2026, 1, 2), kravdato = LocalDate.of(2026, 1, 5))
+            NySakEtterOpphørArena(erKantIKant = true, maksdato = LocalDate.of(2026, 1, 2), kravFradato = LocalDate.of(2026, 1, 5))
         )
 
         sendBehandlingFlytStoppetHendelse(

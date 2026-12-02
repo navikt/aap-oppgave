@@ -77,14 +77,7 @@ class FilterRepository(private val connection: DBConnection) {
     }
 
     private fun oppdaterFilter(filter: OppdaterFilter) {
-        connection.execute(
-            """
-            UPDATE FILTER SET NAVN = ?, BESKRIVELSE = ?, ENDRET_AV = ?, ENDRET_TIDSPUNKT = ?,
-                BEHANDLING_OPPRETTET_FOM = ?, BEHANDLING_OPPRETTET_TOM = ?,
-                KUN_KANT_I_KANT = ?, KRAVDATO_FOM = ?, KRAVDATO_TOM = ?
-            WHERE ID = ?
-            """.trimIndent()
-        ) {
+        connection.execute("UPDATE FILTER SET NAVN = ?, BESKRIVELSE = ?, ENDRET_AV = ?, ENDRET_TIDSPUNKT = ?, BEHANDLING_OPPRETTET_FOM = ?, BEHANDLING_OPPRETTET_TOM = ? WHERE ID = ?") {
             setParams {
                 setString(1, filter.navn)
                 setString(2, filter.beskrivelse)
@@ -92,10 +85,7 @@ class FilterRepository(private val connection: DBConnection) {
                 setLocalDateTime(4, filter.endretTidspunkt)
                 setLocalDate(5, filter.behandlingOpprettetFom)
                 setLocalDate(6, filter.behandlingOpprettetTom)
-                setBoolean(7, filter.kunKantIKant)
-                setLocalDate(8, filter.kravdatoFom)
-                setLocalDate(9, filter.kravdatoTom)
-                setLong(10, filter.id)
+                setLong(7, filter.id)
             }
         }
     }
@@ -121,7 +111,7 @@ class FilterRepository(private val connection: DBConnection) {
 
     private fun opprettFilter(filter: OpprettFilter): Long {
         val insertFilterSql = """
-            INSERT INTO FILTER (NAVN, BESKRIVELSE, OPPRETTET_AV, OPPRETTET_TIDSPUNKT, TYPE, KUN_MED_GJENSTAENDE_SYKEDAGER, BEHANDLING_OPPRETTET_FOM, BEHANDLING_OPPRETTET_TOM, KUN_KANT_I_KANT, KRAVDATO_FOM, KRAVDATO_TOM) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO FILTER (NAVN, BESKRIVELSE, OPPRETTET_AV, OPPRETTET_TIDSPUNKT, TYPE, KUN_MED_GJENSTAENDE_SYKEDAGER, BEHANDLING_OPPRETTET_FOM, BEHANDLING_OPPRETTET_TOM, KUN_NY_SAK_ETTER_OPPHOR) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """.trimIndent()
 
         return connection.executeReturnKey(insertFilterSql) {
@@ -134,9 +124,7 @@ class FilterRepository(private val connection: DBConnection) {
                 setBoolean(6, filter.kunMedGjenståendeSykedager)
                 setLocalDate(7, filter.behandlingOpprettetFom)
                 setLocalDate(8, filter.behandlingOpprettetTom)
-                setBoolean(9, filter.kunKantIKant)
-                setLocalDate(10, filter.kravdatoFom)
-                setLocalDate(11, filter.kravdatoTom)
+                setBoolean(9, filter.kunNySakEtterOpphør)
             }
         }
     }
@@ -216,7 +204,7 @@ class FilterRepository(private val connection: DBConnection) {
         val query = """
             SELECT 
                 ID, NAVN, BESKRIVELSE, OPPRETTET_AV, OPPRETTET_TIDSPUNKT, ENDRET_AV, ENDRET_TIDSPUNKT, TYPE, KUN_MED_GJENSTAENDE_SYKEDAGER,
-                BEHANDLING_OPPRETTET_FOM, BEHANDLING_OPPRETTET_TOM, KUN_KANT_I_KANT, KRAVDATO_FOM, KRAVDATO_TOM
+                BEHANDLING_OPPRETTET_FOM, BEHANDLING_OPPRETTET_TOM, KUN_NY_SAK_ETTER_OPPHOR
             FROM 
                 FILTER 
             WHERE SLETTET = FALSE 
@@ -242,11 +230,9 @@ class FilterRepository(private val connection: DBConnection) {
                     endretTidspunkt = row.getLocalDateTimeOrNull("ENDRET_TIDSPUNKT"),
                     type = FilterType.valueOf(row.getString("TYPE")),
                     kunMedGjenståendeSykedager = row.getBoolean("KUN_MED_GJENSTAENDE_SYKEDAGER"),
+                    kunNySakEtterOpphør = row.getBoolean("KUN_NY_SAK_ETTER_OPPHOR"),
                     behandlingOpprettetFom = row.getLocalDateOrNull("BEHANDLING_OPPRETTET_FOM"),
                     behandlingOpprettetTom = row.getLocalDateOrNull("BEHANDLING_OPPRETTET_TOM"),
-                    kunKantIKant = row.getBoolean("KUN_KANT_I_KANT"),
-                    kravdatoFom = row.getLocalDateOrNull("KRAVDATO_FOM"),
-                    kravdatoTom = row.getLocalDateOrNull("KRAVDATO_TOM"),
                 )
             }
         }
@@ -277,7 +263,7 @@ class FilterRepository(private val connection: DBConnection) {
         val query = """
             SELECT 
                 ID, NAVN, BESKRIVELSE, OPPRETTET_AV, OPPRETTET_TIDSPUNKT, ENDRET_AV, ENDRET_TIDSPUNKT, TYPE, KUN_MED_GJENSTAENDE_SYKEDAGER,
-                BEHANDLING_OPPRETTET_FOM, BEHANDLING_OPPRETTET_TOM, KUN_KANT_I_KANT, KRAVDATO_FOM, KRAVDATO_TOM
+                BEHANDLING_OPPRETTET_FOM, BEHANDLING_OPPRETTET_TOM, KUN_NY_SAK_ETTER_OPPHOR
             FROM 
                 FILTER 
             WHERE 
@@ -301,11 +287,9 @@ class FilterRepository(private val connection: DBConnection) {
                     endretTidspunkt = row.getLocalDateTimeOrNull("ENDRET_TIDSPUNKT"),
                     type = FilterType.valueOf(row.getString("TYPE")),
                     kunMedGjenståendeSykedager = row.getBoolean("KUN_MED_GJENSTAENDE_SYKEDAGER"),
+                    kunNySakEtterOpphør = row.getBoolean("KUN_NY_SAK_ETTER_OPPHOR"),
                     behandlingOpprettetFom = row.getLocalDateOrNull("BEHANDLING_OPPRETTET_FOM"),
                     behandlingOpprettetTom = row.getLocalDateOrNull("BEHANDLING_OPPRETTET_TOM"),
-                    kunKantIKant = row.getBoolean("KUN_KANT_I_KANT"),
-                    kravdatoFom = row.getLocalDateOrNull("KRAVDATO_FOM"),
-                    kravdatoTom = row.getLocalDateOrNull("KRAVDATO_TOM"),
                 )
             }
         }

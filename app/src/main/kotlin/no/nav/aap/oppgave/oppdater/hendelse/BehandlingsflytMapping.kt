@@ -69,7 +69,7 @@ fun BehandlingFlytStoppetHendelse.tilOppgaveOppdatering(): OppgaveOppdatering {
 private fun NySakEtterOpphørArenaDto.tilNySakEtterOpphørArena() = NySakEtterOpphørArena(
     erKantIKant = this.erKantIKant,
     maksdato = this.maksdato,
-    kravdato = this.kravdato,
+    kravFradato = this.kravFradato,
 )
 
 private fun List<AvklaringsbehovHendelseDto>.tilForespørselSendtTilBehandler(

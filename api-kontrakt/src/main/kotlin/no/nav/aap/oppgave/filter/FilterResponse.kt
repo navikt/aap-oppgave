@@ -6,6 +6,7 @@ data class FilterResponse(
     val beskrivelse: String,
     val type: FilterTypeDto,
     val inneholderTilbakekreving: Boolean,
+    val erNySakEtterOpphørKø: Boolean = false,
 )
 
 enum class FilterTypeDto {

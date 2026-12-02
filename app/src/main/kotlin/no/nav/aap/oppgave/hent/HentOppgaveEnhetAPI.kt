@@ -19,6 +19,7 @@ import no.nav.aap.tilgang.authorizedGet
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
 import no.nav.aap.oppgave.beslutter.IkkeBeslutterRepository
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 
 fun NormalOpenAPIRoute.hentOppgaveEnhetApi(
     dataSource: DataSource,
@@ -37,6 +38,7 @@ fun NormalOpenAPIRoute.hentOppgaveEnhetApi(
             MarkeringRepository(connection),
             UføreVedtakRepository(connection),
             GjenståendeSykedagerRepository(connection),
+            NySakEtterOpphørArenaRepository(connection),
             IkkeBeslutterRepository(connection),
             MottattDokumentRepository(connection),
             enhetService,

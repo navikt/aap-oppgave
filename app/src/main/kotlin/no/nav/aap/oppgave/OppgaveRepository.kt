@@ -945,17 +945,14 @@ class OppgaveRepository(private val connection: DBConnection) {
             sb.append("BEHANDLING_OPPRETTET < '${behandlingOpprettetTom.plusDays(1)}' AND ")
         }
 
-        // Ny sak etter opphør i Arena: kant i kant og kravdato (fra og med / til og med)
-        val nySakEtterOpphørBetingelser = listOfNotNull(
-            "n.er_kant_i_kant".takeIf { kunKantIKant },
-            kravdatoFom?.let { "n.kravdato >= '$it'" },
-            kravdatoTom?.let { "n.kravdato <= '$it'" },
-        )
-        if (nySakEtterOpphørBetingelser.isNotEmpty()) {
+        // Ny sak etter opphør i Arena: førstegangsbehandlinger der ny sak er kant i kant med Arena-saken,
+        // eller der krav fra og med-dato er maks 30 dager etter Arena-maksdato
+        if (kunNySakEtterOpphør) {
             sb.append(
-                "EXISTS (SELECT 1 FROM NY_SAK_ETTER_OPPHOR_ARENA n " +
+                "BEHANDLINGSTYPE = '${Behandlingstype.FØRSTEGANGSBEHANDLING.name}' AND " +
+                    "EXISTS (SELECT 1 FROM NY_SAK_ETTER_OPPHOR_ARENA n " +
                     "WHERE n.behandling_ref = OPPGAVE.behandling_ref " +
-                    "AND ${nySakEtterOpphørBetingelser.joinToString(" AND ")}) AND "
+                    "AND (n.er_kant_i_kant OR n.krav_fradato <= n.maksdato + 30)) AND "
             )
         }
 
@@ -1121,7 +1118,7 @@ class OppgaveRepository(private val connection: DBConnection) {
             OppgaveSorteringFelt.MAKSDATO_ARENA ->
                 "(SELECT n.maksdato FROM NY_SAK_ETTER_OPPHOR_ARENA n WHERE n.behandling_ref = OPPGAVE.behandling_ref)"
             OppgaveSorteringFelt.KRAVDATO_ARENA ->
-                "(SELECT n.kravdato FROM NY_SAK_ETTER_OPPHOR_ARENA n WHERE n.behandling_ref = OPPGAVE.behandling_ref)"
+                "(SELECT n.krav_fradato FROM NY_SAK_ETTER_OPPHOR_ARENA n WHERE n.behandling_ref = OPPGAVE.behandling_ref)"
         }
     }
 
@@ -1130,10 +1127,10 @@ class OppgaveRepository(private val connection: DBConnection) {
         when (sortBy) {
             OppgaveSorteringFelt.MAKSDATO_SP,
             OppgaveSorteringFelt.MAKSDATO_ARENA,
-            OppgaveSorteringFelt.KRAVDATO_ARENA -> " NULLS LAST"
+            OppgaveSorteringFelt.KRAVDATO_ARENA,
+            OppgaveSorteringFelt.HASTEMARKERT_DATO -> " NULLS LAST"
             else -> ""
         }
-        if (sortBy == OppgaveSorteringFelt.MAKSDATO_SP || sortBy == OppgaveSorteringFelt.HASTEMARKERT_DATO) " NULLS LAST" else ""
 
     private fun oppgaveRekkefølge(sortOrder: OppgaveSorteringRekkefølge): Rekkefølge {
         return when (sortOrder) {

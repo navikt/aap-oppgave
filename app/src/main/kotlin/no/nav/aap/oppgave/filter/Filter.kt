@@ -24,11 +24,9 @@ data class Filter(
     val inkluderteMarkeringer: Set<MarkeringForBehandling> = emptySet(),
     val ekskluderteMarkeringer: Set<MarkeringForBehandling> = emptySet(),
     val kunMedGjenståendeSykedager: Boolean = false,
+    val kunNySakEtterOpphør: Boolean = false,
     val behandlingOpprettetFom: LocalDate? = null,
     val behandlingOpprettetTom: LocalDate? = null,
-    val kunKantIKant: Boolean = false,
-    val kravdatoFom: LocalDate? = null,
-    val kravdatoTom: LocalDate? = null,
     val opprettetAv: String,
     val opprettetTidspunkt: LocalDateTime,
     val endretAv: String? = null,
@@ -41,7 +39,8 @@ data class Filter(
             navn = navn,
             beskrivelse = beskrivelse,
             type = type.tilDto(),
-            inneholderTilbakekreving = behandlingstyper.contains(Behandlingstype.TILBAKEKREVING)
+            inneholderTilbakekreving = behandlingstyper.contains(Behandlingstype.TILBAKEKREVING),
+            erNySakEtterOpphørKø = kunNySakEtterOpphør,
         )
     }
 }
@@ -52,15 +51,13 @@ data class OpprettFilter(
     val avklaringsbehovKoder: Set<String> = emptySet(),
     val behandlingstyper: Set<Behandlingstype> = emptySet(),
     val kunMedGjenståendeSykedager: Boolean = false,
+    val kunNySakEtterOpphør: Boolean = false,
     val opprettetAv: String,
     val opprettetTidspunkt: LocalDateTime,
     val enhetFilter: List<EnhetFilter>? = null,
     val markeringer: List<MarkeringFilter> = emptyList(),
     val behandlingOpprettetFom: LocalDate? = null,
     val behandlingOpprettetTom: LocalDate? = null,
-    val kunKantIKant: Boolean = false,
-    val kravdatoFom: LocalDate? = null,
-    val kravdatoTom: LocalDate? = null,
     val type: FilterTypeDto = FilterTypeDto.GENERELL,
 )
 
@@ -84,9 +81,6 @@ data class OppdaterFilter(
     val enhetFilter: List<EnhetFilter>? = null,
     val behandlingOpprettetFom: LocalDate? = null,
     val behandlingOpprettetTom: LocalDate? = null,
-    val kunKantIKant: Boolean = false,
-    val kravdatoFom: LocalDate? = null,
-    val kravdatoTom: LocalDate? = null,
     val endretAv: String? = null,
     val endretTidspunkt: LocalDateTime? = null,
 )
