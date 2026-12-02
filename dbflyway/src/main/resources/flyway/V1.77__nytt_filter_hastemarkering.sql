@@ -1,0 +1,1 @@
+UPDATE FILTER SET TYPE = 'HASTEMARKERING' WHERE (id = 42 AND navn = 'Hastemarkering') OR (id = 21  AND navn = 'Hastemarkering'); -- ID 42 i dev og 21 i prod
