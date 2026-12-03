@@ -48,7 +48,11 @@ import no.nav.aap.oppgave.enhet.PersonRequest
 import no.nav.aap.oppgave.fakes.AzureTokenGen
 import no.nav.aap.oppgave.fakes.Fakes
 import no.nav.aap.oppgave.fakes.FakesConfig
+import no.nav.aap.oppgave.fakes.FORTROLIG_IDENT
 import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_IDENT
+import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_UTLAND_IDENT
+import no.nav.aap.oppgave.fakes.TOM_ADRESSEBESKYTTELSE_IDENT
+import no.nav.aap.oppgave.fakes.UGRADERT_IDENT
 import no.nav.aap.oppgave.hent.OppgaveVisningsinformasjonResponse
 import no.nav.aap.oppgave.hent.VenteInformasjonResponse
 import no.nav.aap.oppgave.klienter.pdl.PdlGraphqlGateway
@@ -1177,10 +1181,29 @@ class OppgaveApiTest {
 
     // TODO: Flytt denne i egen klasse når fakes er skrevet om
     @Test
-    fun `Skal avreservere og flytte oppgaver til Vikafossen dersom person har fått strengt fortrolig adresse`() {
-        val oppgaveId1 = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
-        val oppgaveId2 = opprettOppgave(dataSource = dataSource)
-        val oppgave2Før = hentOppgaveGittOppgaveId(oppgaveId2)
+    fun `Skal avreservere og flytte oppgaver for begge strengt fortrolige graderinger til Vikafossen`() {
+        val strengtFortroligId = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
+        val strengtFortroligUtlandId =
+            opprettOppgave(personIdent = STRENGT_FORTROLIG_UTLAND_IDENT, dataSource = dataSource)
+        val fortroligId = opprettOppgave(personIdent = FORTROLIG_IDENT, dataSource = dataSource)
+        val ugradertId = opprettOppgave(personIdent = UGRADERT_IDENT, dataSource = dataSource)
+        val utenAdressebeskyttelseId =
+            opprettOppgave(personIdent = TOM_ADRESSEBESKYTTELSE_IDENT, dataSource = dataSource)
+
+        reserverOppgave(strengtFortroligId, "saksbehandler", "saksbehandler")
+        reserverOppgave(strengtFortroligUtlandId, "saksbehandler", "saksbehandler")
+        reserverOppgave(fortroligId, "saksbehandler", "saksbehandler")
+        reserverOppgave(ugradertId, "saksbehandler", "saksbehandler")
+        reserverOppgave(utenAdressebeskyttelseId, "saksbehandler", "saksbehandler")
+
+        val fortroligFør = hentOppgaveGittOppgaveId(fortroligId)
+        val ugradertFør = hentOppgaveGittOppgaveId(ugradertId)
+        val utenAdressebeskyttelseFør = hentOppgaveGittOppgaveId(utenAdressebeskyttelseId)
+        assertEquals("saksbehandler", hentOppgaveGittOppgaveId(strengtFortroligId).reservertAv)
+        assertEquals("saksbehandler", hentOppgaveGittOppgaveId(strengtFortroligUtlandId).reservertAv)
+        assertEquals("saksbehandler", fortroligFør.reservertAv)
+        assertEquals("saksbehandler", ugradertFør.reservertAv)
+        assertEquals("saksbehandler", utenAdressebeskyttelseFør.reservertAv)
 
         dataSource.transaction {
             OppdaterOppgaveEnhetJobb(
@@ -1194,12 +1217,19 @@ class OppgaveApiTest {
             )
         }
 
-        val oppgave1 = hentOppgaveGittOppgaveId(oppgaveId1)
-        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, oppgave1.enhet)
-        assertNull(oppgave1.reservertAv)
-        assertEquals("Kelvin", oppgave1.endretAv)
-        val oppgave2Etter = hentOppgaveGittOppgaveId(oppgaveId2)
-        assertEquals(oppgave2Før, oppgave2Etter)
+        val strengtFortrolig = hentOppgaveGittOppgaveId(strengtFortroligId)
+        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, strengtFortrolig.enhet)
+        assertNull(strengtFortrolig.reservertAv)
+        assertEquals("Kelvin", strengtFortrolig.endretAv)
+
+        val strengtFortroligUtland = hentOppgaveGittOppgaveId(strengtFortroligUtlandId)
+        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, strengtFortroligUtland.enhet)
+        assertNull(strengtFortroligUtland.reservertAv)
+        assertEquals("Kelvin", strengtFortroligUtland.endretAv)
+
+        assertEquals(fortroligFør, hentOppgaveGittOppgaveId(fortroligId))
+        assertEquals(ugradertFør, hentOppgaveGittOppgaveId(ugradertId))
+        assertEquals(utenAdressebeskyttelseFør, hentOppgaveGittOppgaveId(utenAdressebeskyttelseId))
     }
 
     @Test
