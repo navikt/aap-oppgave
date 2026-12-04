@@ -19,16 +19,19 @@ class NomApiResponseHandler : RestResponseHandler<InputStream> {
         mapper: (InputStream, HttpHeaders) -> R
     ): R? {
         val respons = defaultResponseHandler.håndter(request, response, mapper)
+        val errors = when(respons) {
+            is AnsattInfoRespons -> respons.errors
+            is AnsattInfoBatchRespons -> respons.errors
+            else -> null
+        }
 
-        if (respons != null && respons is AnsattInfoRespons) {
-            if (respons.errors?.isNotEmpty() == true) {
-                throw NomQueryException(
-                    String.format(
-                        "Feil %s ved GraphQL oppslag mot %s",
-                        respons.errors.joinToString(transform = GraphQLError::message), request.uri()
-                    )
+        if (!errors.isNullOrEmpty()){
+            throw NomQueryException(
+                String.format(
+                    "Feil %s ved GraphQL oppslag mot %s",
+                    errors.joinToString(transform = GraphQLError::message), request.uri()
                 )
-            }
+            )
         }
 
         return respons
