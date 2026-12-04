@@ -109,8 +109,16 @@ private fun finnIdenterIBody(body: String): List<String> {
 private fun finnGradering(ident: String): String {
     return when (ident) {
         STRENGT_FORTROLIG_IDENT -> "[{\"gradering\": \"STRENGT_FORTROLIG\"}]"
+        STRENGT_FORTROLIG_UTLAND_IDENT -> "[{\"gradering\": \"STRENGT_FORTROLIG_UTLAND\"}]"
+        FORTROLIG_IDENT -> "[{\"gradering\": \"FORTROLIG\"}]"
+        UGRADERT_IDENT -> "[{\"gradering\": \"UGRADERT\"}]"
+        TOM_ADRESSEBESKYTTELSE_IDENT -> "[]"
         else -> "[{\"gradering\": \"UGRADERT\"}]"
     }
 }
 
 const val STRENGT_FORTROLIG_IDENT = "11111100000"
+const val STRENGT_FORTROLIG_UTLAND_IDENT = "22222200000"
+const val FORTROLIG_IDENT = "33333300000"
+const val UGRADERT_IDENT = "55555500000"
+const val TOM_ADRESSEBESKYTTELSE_IDENT = "44444400000"
