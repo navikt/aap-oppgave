@@ -4,6 +4,7 @@ import no.nav.aap.oppgave.enhet.Enhet
 import no.nav.aap.oppgave.enhet.EnhetInfo
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedager
 import no.nav.aap.oppgave.markering.Markering
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArena
 import no.nav.aap.oppgave.verdityper.Behandlingstype
 import no.nav.aap.oppgave.verdityper.ReturStatus
 import no.nav.aap.oppgave.verdityper.Status
@@ -87,6 +88,7 @@ data class Oppgave(
     val uføreVedtak: UføreVedtak? = null,
     val forespørselSendtTilBehandler: ForespørselSendtTilBehandler? = null,
     val gjenståendeSykedager: GjenståendeSykedager? = null,
+    val nySakEtterOpphørArena: NySakEtterOpphørArena? = null,
     val saksbehandlereSomIkkeKanBeslutte: List<String>? = null,
 ) {
     /**

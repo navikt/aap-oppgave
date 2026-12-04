@@ -19,6 +19,7 @@ fun NormalOpenAPIRoute.hentFilterApi(dataSource: DataSource, prometheus: Prometh
         val filterListe = dataSource.transaction(readOnly = true) { connection ->
             FilterRepository(connection).hentForEnheter(req.enheter)
         }.skjulSykepengerKøHvisToggleAv(UnleashServiceProvider.provideUnleashService())
+            .skjulNySakEtterOpphørKøHvisToggleAv(UnleashServiceProvider.provideUnleashService())
             .map { it.tilResponse() }
         respond(filterListe)
     }
@@ -26,3 +27,6 @@ fun NormalOpenAPIRoute.hentFilterApi(dataSource: DataSource, prometheus: Prometh
 
 internal fun List<Filter>.skjulSykepengerKøHvisToggleAv(unleash: IUnleashService): List<Filter> =
     if (unleash.isEnabled(FeatureToggles.OppgavekoSykepenger)) this else filterNot { it.kunMedGjenståendeSykedager }
+
+internal fun List<Filter>.skjulNySakEtterOpphørKøHvisToggleAv(unleash: IUnleashService): List<Filter> =
+    if (unleash.isEnabled(FeatureToggles.OppgavekoNySakEtterOpphor)) this else filterNot { it.kunNySakEtterOpphør }

@@ -10,6 +10,7 @@ import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerGrunnlagDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.InnsendingType
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.MottattDokumentDto
+import no.nav.aap.behandlingsflyt.kontrakt.hendelse.NySakEtterOpphørArenaDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.UførevedtakDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.UførevedtakResultatDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.ÅrsakTilReturKode
@@ -20,6 +21,7 @@ import no.nav.aap.oppgave.ForespørselSendtTilBehandler
 import no.nav.aap.oppgave.GjenståendeSykedagerGrunnlag
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedager
 import no.nav.aap.oppgave.mottattdokument.MottattDokument
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArena
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtak
 import no.nav.aap.oppgave.verdityper.BehandlingMetadata
 import no.nav.aap.oppgave.verdityper.Behandlingstype
@@ -59,9 +61,16 @@ fun BehandlingFlytStoppetHendelse.tilOppgaveOppdatering(): OppgaveOppdatering {
         forespørselSendtTilBehandler = this.avklaringsbehov.tilForespørselSendtTilBehandler(this.mottattDokumenter),
         aktivtAvklaringsbehov = this.aktivtAvklaringsbehov?.let { AvklaringsbehovKode(it.kode.name) },
         gjenståendeSykedager = this.gjenståendeSykedager?.tilGjenståendeSykedager(),
-        saksbehandlereSomIkkeKanBeslutte = this.saksbehandlereSomIkkeKanBeslutte
+        saksbehandlereSomIkkeKanBeslutte = this.saksbehandlereSomIkkeKanBeslutte,
+        nySakEtterOpphørArena = this.nySakEtterOpphørArena?.tilNySakEtterOpphørArena()
     )
 }
+
+private fun NySakEtterOpphørArenaDto.tilNySakEtterOpphørArena() = NySakEtterOpphørArena(
+    erKantIKant = this.erKantIKant,
+    maksdato = this.maksdato,
+    kravFradato = this.kravFradato,
+)
 
 private fun List<AvklaringsbehovHendelseDto>.tilForespørselSendtTilBehandler(
     mottattDokumenter: List<MottattDokumentDto>
