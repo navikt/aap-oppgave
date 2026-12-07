@@ -48,7 +48,10 @@ fun NormalOpenAPIRoute.oppdaterBehandlingOppgaverApi(
     )
 ) { _, request ->
     prometheus.httpCallCounter("/oppdater-oppgaver").increment()
-    LoggingKontekst(saksnummer = request.saksnummer.toString()).use {
+    LoggingKontekst(
+        saksnummer = request.saksnummer.toString(),
+        referanse = request.referanse.referanse.toString(),
+    ).use {
         dataSource.transaction { connection ->
             bufretStatistikk(connection) { flytJobbRepository ->
                 OppdaterOppgaveService(
@@ -126,7 +129,10 @@ fun NormalOpenAPIRoute.oppdaterTilbakekrevingOppgaverApi(
     prometheus.httpCallCounter("/oppdater-tilbakekreving-oppgaver").increment()
     LoggerFactory.getLogger("tilbakekreving")
         .info("Mottatt melding om oppdatering av oppgave med tilbakekrevingsbehandling, saksnummer: ${request.saksnummer}")
-    LoggingKontekst(saksnummer = request.saksnummer.toString()).use {
+    LoggingKontekst(
+        saksnummer = request.saksnummer.toString(),
+        referanse = request.behandlingref.referanse.toString(),
+    ).use {
         dataSource.transaction { connection ->
             bufretStatistikk(connection) { flytJobbRepository ->
                 OppdaterOppgaveService(

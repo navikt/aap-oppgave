@@ -12,6 +12,7 @@ import no.nav.aap.oppgave.metrikker.prometheus
 import java.net.URI
 import java.time.Duration
 import no.nav.aap.komponenter.httpklient.httpclient.tokenprovider.azurecc.AzureM2MTokenProvider
+import org.slf4j.LoggerFactory
 
 private data class HentVeilederSykefravarsoppfolgingResponse(
     val tildeltVeilederident: String?,
@@ -22,6 +23,8 @@ interface ISykefravarsoppfolgingGateway {
 }
 
 object SykefravarsoppfolgingGateway : ISykefravarsoppfolgingGateway {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     private val syfoVeilederCache = Caffeine.newBuilder()
         .maximumSize(1000)
         .expireAfterWrite(Duration.ofHours(4))
@@ -57,7 +60,9 @@ object SykefravarsoppfolgingGateway : ISykefravarsoppfolgingGateway {
                     Header("Nav-Consumer-Id", "aap-oppgave"),
                 )
             )
-            val resp = client.get<HentVeilederSykefravarsoppfolgingResponse?>(hentVeilederUrl, request)
+            val resp = loggVeilederoppslag(log, hentVeilederUrl) {
+                client.get<HentVeilederSykefravarsoppfolgingResponse?>(hentVeilederUrl, request)
+            }
 
             resp ?: HentVeilederSykefravarsoppfolgingResponse(null)
         }.let {
