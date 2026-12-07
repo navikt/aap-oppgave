@@ -142,13 +142,12 @@ internal fun Application.server(dbConfig: DbConfig, prometheus: PrometheusMeterR
                 oppdaterBehandlingOppgaverApi(
                     dataSource,
                     enhetService,
-                    prometheus,
                     dokumentinnhentingGateway,
                     nomApiGateway
                 )
-                oppdaterPostmottakOppgaverApi(dataSource, enhetService, prometheus, nomApiGateway)
-                oppdaterTilbakekrevingOppgaverApi(dataSource, enhetService, prometheus, nomApiGateway)
-                oppdaterPåminnelseApi(dataSource, prometheus)
+                oppdaterPostmottakOppgaverApi(dataSource, enhetService, nomApiGateway)
+                oppdaterTilbakekrevingOppgaverApi(dataSource, enhetService, nomApiGateway)
+                oppdaterPåminnelseApi(dataSource)
                 // Plukk/endre oppgave
                 plukkOppgaveApi(dataSource, prometheus, enhetService, nomApiGateway)
                 avreserverOppgave(dataSource, prometheus, nomApiGateway)

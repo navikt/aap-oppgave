@@ -78,11 +78,12 @@ private fun List<AvklaringsbehovHendelseDto>.skalViseForespørselSendt(mottattDo
         it.avklaringsbehovDefinisjon == Definisjon.BESTILL_LEGEERKLÆRING
     } ?: return false
 
-    val sisteOpprettetTidspunkt = bestillLegeerklæring.endringer
+    val sisteOpprettetTidspunkt = requireNotNull(bestillLegeerklæring.endringer
         .filter { it.status == Status.OPPRETTET }
         .maxByOrNull { it.tidsstempel }
-        ?.tidsstempel
-        ?: return false
+        ?.tidsstempel) {
+        "Fikk hendelse fra behandlingsflyt der det ikke finnes OPPRETTET-endring på ventebehovet"
+    }
 
     val mottattHelseopplysning = mottattDokumenter
         .filter { it.type == InnsendingType.LEGEERKLÆRING || it.type == InnsendingType.DIALOGMELDING }
