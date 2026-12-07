@@ -23,6 +23,7 @@ interface IMsGraphGateway {
     fun hentEnhetsgrupper(ident: String, currentToken: OidcToken): MemberOf
     fun hentFortroligAdresseGruppe(ident: String, currentToken: OidcToken): MemberOf
     fun hentMedlemmerIGruppe(enhetsnummer: String): GroupMembers
+    fun hentMedlemmerMedRolle(rolle: String): GroupMembers
 }
 
 class MsGraphGateway(
@@ -88,6 +89,31 @@ class MsGraphGateway(
             respons
         }
 
+    override fun hentMedlemmerMedRolle(rolle: String): GroupMembers =
+        medlemmerCache.get(ROLLE_PREFIX+rolle) { rolleNavn ->
+            val rolleId = hentGruppeIdGittNavn(rolleNavn)
+            val medlemmer = mutableListOf<User>()
+
+            var nesteSide: URI? = baseUrl.resolve(
+                "groups/${rolleId}/members?\$top=999&\$select=onPremisesSamAccountName,givenName,surname"
+            )
+
+            while (true) {
+                val url = nesteSide ?: break
+                val respons = checkNotNull(
+                    httpClientM2m.get<GroupMembers>(
+                        url,
+                        GetRequest(additionalHeaders = listOf(Header("ConsistencyLevel", "eventual")))
+                    )
+                ) { "Mangler respons fra msGraph for rolle $rolleNavn" }
+
+                medlemmer.addAll(respons.members)
+                nesteSide = respons.nextLink?.let { URI.create(it) }
+            }
+            GroupMembers(members = medlemmer)
+    }
+
+
     private fun hentGruppeIdGittNavn(gruppeNavn: String): UUID {
         val url = baseUrl.resolve("groups?\$filter=${equalsFilter(displayName = gruppeNavn)}&\$select=id,mailNickname")
         val respons = httpClientM2m.get<MemberOf>(
@@ -121,6 +147,7 @@ class MsGraphGateway(
     companion object {
         const val ENHET_GROUP_PREFIX = "0000-GA-ENHET_"
         const val FORTROLIG_ADRESSE_GROUP = "0000-GA-Fortrolig_Adresse"
+        private const val ROLLE_PREFIX = "0000-GA-"
 
         private val enhetsgrupperCache = Caffeine.newBuilder()
             .maximumSize(1000)
@@ -171,6 +198,8 @@ data class User(
 
 data class GroupMembers(
     @param:JsonProperty("value")
-    val members: List<User> = emptyList()
+    val members: List<User> = emptyList(),
+    @param:JsonProperty("@odata.nextLink")
+    val nextLink: String? = null
 )
 
