@@ -5,6 +5,7 @@ import no.nav.aap.oppgave.ForespørselSendtTilBehandlerDto
 import no.nav.aap.oppgave.ForrigeKvalitetssikrerDto
 import no.nav.aap.oppgave.GjenståendeSykedagerDto
 import no.nav.aap.oppgave.HarMottattDokument
+import no.nav.aap.oppgave.NySakEtterOpphørArenaDto
 import no.nav.aap.oppgave.ReturInformasjonDto
 import no.nav.aap.oppgave.TilbakekrevingsVarsDto
 import no.nav.aap.oppgave.UførevedtakRespons
@@ -38,6 +39,7 @@ data class OppgaveMedKontekstResponse(
     val reservertAvNavn: String?,
     val tilbakekrevingsVars: TilbakekrevingsVarsDto?,
     val gjenståendeSykedager: GjenståendeSykedagerDto? = null,
+    val nySakEtterOpphørArena: NySakEtterOpphørArenaDto? = null,
 )
 
 data class OppgaveMetadataResponse(

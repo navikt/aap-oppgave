@@ -251,6 +251,34 @@ internal class FilterRepositoryTest {
     }
 
     @Test
+    fun `Opprett filter for ny sak etter opphør og hent det ut igjen`() {
+        dataSource.transaction { connection ->
+            val filterRepo = FilterRepository(connection)
+            val filterId = filterRepo.opprett(
+                OpprettFilter(
+                    navn = "Ny sak etter opphør",
+                    beskrivelse = "Ny sak etter opphør",
+                    kunNySakEtterOpphør = true,
+                    opprettetAv = "test",
+                    opprettetTidspunkt = LocalDateTime.now()
+                )
+            )
+            val vanligFilterId = filterRepo.opprett(
+                OpprettFilter(
+                    navn = "Vanlig",
+                    beskrivelse = "Vanlig",
+                    opprettetAv = "test",
+                    opprettetTidspunkt = LocalDateTime.now()
+                )
+            )
+
+            assertThat(filterRepo.hent(filterId)!!.kunNySakEtterOpphør).isTrue()
+            assertThat(filterRepo.hent(vanligFilterId)!!.kunNySakEtterOpphør).isFalse()
+            assertThat(filterRepo.hentForEnheter(null).first { it.id == filterId }.kunNySakEtterOpphør).isTrue()
+        }
+    }
+
+    @Test
     fun `Opprett filter med type KVALITETSSIKRING og hent det ut igjen`() {
         dataSource.transaction { connection ->
             val filterRepo = FilterRepository(connection)

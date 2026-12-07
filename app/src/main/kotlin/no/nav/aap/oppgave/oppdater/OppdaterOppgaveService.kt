@@ -25,6 +25,7 @@ import no.nav.aap.oppgave.klienter.oppfolging.IVeilarbarboppfolgingGateway
 import no.nav.aap.oppgave.klienter.oppfolging.SykefravarsoppfolgingGateway
 import no.nav.aap.oppgave.klienter.oppfolging.VeilarbarboppfolgingGateway
 import no.nav.aap.oppgave.mottattdokument.MottattDokumentRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.oppgave.oppdater.hendelse.AvklaringsbehovHendelse
 import no.nav.aap.oppgave.oppdater.hendelse.AvklaringsbehovStatus
 import no.nav.aap.oppgave.oppdater.hendelse.BehandlingStatus
@@ -68,6 +69,7 @@ class OppdaterOppgaveService(
     private val gjenståendeSykedagerRepository: GjenståendeSykedagerRepository,
     private val ikkeBeslutterRepository: IkkeBeslutterRepository,
     private val ansattInfoGateway: AnsattInfoGateway,
+    private val nySakEtterOpphørArenaRepository: NySakEtterOpphørArenaRepository,
 ) {
 
     private val log = LoggerFactory.getLogger(OppdaterOppgaveService::class.java)
@@ -104,6 +106,11 @@ class OppdaterOppgaveService(
         if (oppgaveOppdatering.saksbehandlereSomIkkeKanBeslutte != null) ikkeBeslutterRepository.lagre(
             oppgaveOppdatering.referanse,
             oppgaveOppdatering.saksbehandlereSomIkkeKanBeslutte
+        )
+
+        if (oppgaveOppdatering.nySakEtterOpphørArena != null) nySakEtterOpphørArenaRepository.lagre(
+            oppgaveOppdatering.referanse,
+            oppgaveOppdatering.nySakEtterOpphørArena
         )
 
         validerOppgaveTilstandEtterOppdatering(oppgaveOppdatering.referanse)

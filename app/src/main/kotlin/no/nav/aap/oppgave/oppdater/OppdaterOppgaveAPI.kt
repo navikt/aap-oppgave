@@ -19,6 +19,7 @@ import no.nav.aap.oppgave.markering.MarkeringRepository
 import no.nav.aap.oppgave.mdc.LoggingKontekst
 import no.nav.aap.oppgave.metrikker.httpCallCounter
 import no.nav.aap.oppgave.mottattdokument.MottattDokumentRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.oppgave.oppdater.hendelse.tilOppgaveOppdatering
 import no.nav.aap.oppgave.prosessering.bufretStatistikk
 import no.nav.aap.oppgave.påminnelse.PåminnelseStatus
@@ -70,6 +71,7 @@ fun NormalOpenAPIRoute.oppdaterBehandlingOppgaverApi(
                     uføreVedtakRepository = UføreVedtakRepository(connection),
                     gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
                     ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(
                     request.tilOppgaveOppdatering()
                 )
@@ -108,6 +110,7 @@ fun NormalOpenAPIRoute.oppdaterPostmottakOppgaverApi(
                     uføreVedtakRepository = UføreVedtakRepository(connection),
                     gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
                     ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(request.tilOppgaveOppdatering())
             }
         }
@@ -149,6 +152,7 @@ fun NormalOpenAPIRoute.oppdaterTilbakekrevingOppgaverApi(
                     uføreVedtakRepository = UføreVedtakRepository(connection),
                     gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
                     ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(request.tilOppgaveOppdatering())
             }
         }

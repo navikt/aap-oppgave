@@ -11,6 +11,7 @@ import no.nav.aap.behandlingsflyt.kontrakt.hendelse.InnsendingId
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.InnsendingReferanse
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.InnsendingType
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.MottattDokumentDto
+import no.nav.aap.behandlingsflyt.kontrakt.hendelse.NySakEtterOpphørArenaDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.ÅrsakTilRetur
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.ÅrsakTilReturKode
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.ÅrsakTilSettPåVent
@@ -40,6 +41,8 @@ import no.nav.aap.oppgave.klienter.oppfolging.IVeilarbarboppfolgingGateway
 import no.nav.aap.oppgave.markering.Markering
 import no.nav.aap.oppgave.markering.MarkeringRepository
 import no.nav.aap.oppgave.mottattdokument.MottattDokumentRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArena
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.oppgave.oppdater.hendelse.OppgaveOppdatering
 import no.nav.aap.oppgave.oppdater.hendelse.tilOppgaveOppdatering
 import no.nav.aap.oppgave.opprettOppgave
@@ -1677,6 +1680,67 @@ class OppdaterOppgaveServiceTest {
     }
 
     @Test
+    fun `ny sak etter opphør i Arena lagres per behandling og oppdateres når kant i kant endres`() {
+        val behandlingsref = BehandlingReferanse(UUID.randomUUID())
+        val nå = LocalDateTime.now()
+        val kantIKant = NySakEtterOpphørArenaDto(
+            erKantIKant = true,
+            maksdato = LocalDate.of(2026, 1, 2),
+            kravFradato = LocalDate.of(2026, 1, 5)
+        )
+
+        val hendelse = behandlingFlytHendelse(
+            referanse = behandlingsref,
+            hendelsesTidspunkt = nå.minusHours(2),
+            aktivtAvklaringsbehov = Definisjon.AVKLAR_SYKDOM,
+            nySakEtterOpphørArena = kantIKant
+        ) {
+            avklaringsbehov(definisjon = Definisjon.AVKLAR_SYKDOM, AvklaringsbehovStatus.OPPRETTET) {
+                endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå.minusHours(2))
+            }
+        }
+        sendBehandlingFlytStoppetHendelse(hendelse)
+
+        assertThat(hentNySakEtterOpphørArena(behandlingsref)).isEqualTo(
+            NySakEtterOpphørArena(
+                erKantIKant = true,
+                maksdato = LocalDate.of(2026, 1, 2),
+                kravFradato = LocalDate.of(2026, 1, 5)
+            )
+        )
+
+        sendBehandlingFlytStoppetHendelse(
+            hendelse.copy(hendelsesTidspunkt = nå, nySakEtterOpphørArena = kantIKant.copy(erKantIKant = false))
+        )
+
+        assertThat(hentNySakEtterOpphørArena(behandlingsref)?.erKantIKant).isFalse()
+    }
+
+    @Test
+    fun `lagrer ikke ny sak etter opphør i Arena når hendelsen mangler feltet`() {
+        val behandlingsref = BehandlingReferanse(UUID.randomUUID())
+        val nå = LocalDateTime.now()
+
+        sendBehandlingFlytStoppetHendelse(
+            behandlingFlytHendelse(
+                referanse = behandlingsref,
+                aktivtAvklaringsbehov = Definisjon.AVKLAR_SYKDOM
+            ) {
+                avklaringsbehov(definisjon = Definisjon.AVKLAR_SYKDOM, AvklaringsbehovStatus.OPPRETTET) {
+                    endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå)
+                }
+            }
+        )
+
+        assertThat(hentNySakEtterOpphørArena(behandlingsref)).isNull()
+    }
+
+    private fun hentNySakEtterOpphørArena(behandlingsref: BehandlingReferanse): NySakEtterOpphørArena? =
+        dataSource.transaction(readOnly = true) { connection ->
+            NySakEtterOpphørArenaRepository(connection).hent(behandlingsref.referanse)
+        }
+
+    @Test
     fun `Skal lagre ned hvem som gjorde forrige kvalitetssikring når KS-oppgave gjenåpnes`() {
         val nå = LocalDateTime.now()
 
@@ -1968,6 +2032,7 @@ class OppdaterOppgaveServiceTest {
                     GjenståendeSykedagerRepository(connection),
                     IkkeBeslutterRepository(connection),
                     NomApiGateway.withClientCredentialsRestClient(),
+                    NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(oppgaveOppdatering)
             }
         }
@@ -1994,8 +2059,8 @@ class OppdaterOppgaveServiceTest {
                     GjenståendeSykedagerRepository(connection),
                     IkkeBeslutterRepository(connection),
                     NomApiGateway.withClientCredentialsRestClient(),
-
-                ).håndterNyOppgaveOppdatering(hendelse.tilOppgaveOppdatering())
+                    NySakEtterOpphørArenaRepository(connection),
+                    ).håndterNyOppgaveOppdatering(hendelse.tilOppgaveOppdatering())
             }
         }
     }
