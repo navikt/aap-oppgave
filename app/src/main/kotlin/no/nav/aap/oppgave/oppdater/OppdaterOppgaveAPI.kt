@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
 import no.nav.aap.oppgave.beslutter.IkkeBeslutterRepository
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.tilgang.Beslutter
 import no.nav.aap.tilgang.Kvalitetssikrer
 import no.nav.aap.tilgang.RollerConfig
@@ -66,6 +67,7 @@ fun NormalOpenAPIRoute.oppdaterBehandlingOppgaverApi(
                     uføreVedtakRepository = UføreVedtakRepository(connection),
                     gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
                     ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(
                     request.tilOppgaveOppdatering()
                 )
@@ -104,6 +106,7 @@ fun NormalOpenAPIRoute.oppdaterPostmottakOppgaverApi(
                     uføreVedtakRepository = UføreVedtakRepository(connection),
                     gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
                     ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(request.tilOppgaveOppdatering())
             }
         }
@@ -145,6 +148,7 @@ fun NormalOpenAPIRoute.oppdaterTilbakekrevingOppgaverApi(
                     uføreVedtakRepository = UføreVedtakRepository(connection),
                     gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
                     ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
                 ).håndterNyOppgaveOppdatering(request.tilOppgaveOppdatering())
             }
         }

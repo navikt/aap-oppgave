@@ -39,6 +39,7 @@ import no.nav.aap.tilgang.authorizedPost
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
 import no.nav.aap.oppgave.beslutter.IkkeBeslutterRepository
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.tilgang.DriftLes
 
 fun NormalOpenAPIRoute.driftApi(
@@ -74,6 +75,7 @@ fun NormalOpenAPIRoute.driftApi(
                         MarkeringRepository(connection),
                         UføreVedtakRepository(connection),
                         GjenståendeSykedagerRepository(connection),
+                        NySakEtterOpphørArenaRepository(connection),
                         IkkeBeslutterRepository(connection),
                         MottattDokumentRepository(connection),
                         enhetService,
