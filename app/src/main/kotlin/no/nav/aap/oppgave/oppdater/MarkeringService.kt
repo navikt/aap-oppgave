@@ -19,11 +19,32 @@ class MarkeringService(
     private val HASTEMARKERING_BEGRUNNELSE_SONING = "Ny soning, mulig stans"
     private val AVSLAG_11_5_BEGRUNNELSE = "Førstegangsbehandling er innstilt til avslag på § 11-5"
 
-    fun opprettMarkeringHendelser(oppgaveOppdatering: OppgaveOppdatering): List<Endring> {
+    fun opprettMarkeringHendelser(oppgaveOppdatering: OppgaveOppdatering, overgangKvalitetssikrer: Boolean): List<Endring> {
         return listOf(
             oppdaterHastemarkeringForSoning(oppgaveOppdatering),
-            oppdaterAvslagSykdomMarkering(oppgaveOppdatering)
+            oppdaterAvslagSykdomMarkering(oppgaveOppdatering),
+            oppdaterKlarTilBehandlingMarkering(oppgaveOppdatering, overgangKvalitetssikrer)
         )
+    }
+
+    fun oppdaterKlarTilBehandlingMarkering(oppgaveOppdatering: OppgaveOppdatering, overgangKvalitetssikrer: Boolean): Endring {
+        val referanse = oppgaveOppdatering.referanse
+        val eksistererKlarTilBehandling = finnEksisterendeKlarTilBehandling(oppgaveOppdatering.referanse)
+
+        if (overgangKvalitetssikrer && eksistererKlarTilBehandling ) {
+            markeringRepository.lagreMarkeringHendelse(
+                referanse = referanse,
+                markering = Markering(
+                    markeringType = MarkeringForBehandling.KLAR_TIL_BEHANDLING,
+                    opprettetAv = KELVIN,
+                    opprettetTidspunkt = LocalDateTime.now(),
+                    hendelseType = MarkeringHendelseType.FJERNET
+                )
+            )
+            return Endring.SLETTET
+        } else {
+            return Endring.INGEN_ENDRING
+        }
     }
 
     fun oppdaterAvslagSykdomMarkering(oppgaveOppdatering: OppgaveOppdatering): Endring {
@@ -63,7 +84,7 @@ class MarkeringService(
             else -> Endring.INGEN_ENDRING
         }
     }
-    
+
     fun oppdaterHastemarkeringForSoning(oppgaveOppdatering: OppgaveOppdatering): Endring {
         val referanse = oppgaveOppdatering.referanse
         val eksistererSoningHaster = finnEksisterendeSoningHaster(oppgaveOppdatering.referanse)
@@ -117,6 +138,13 @@ class MarkeringService(
                 it.begrunnelse == AVSLAG_11_5_BEGRUNNELSE &&
                         it.opprettetAv == KELVIN &&
                         it.markeringType == MarkeringForBehandling.AVSLAG_11_5
+            }
+
+    private fun finnEksisterendeKlarTilBehandling(referanse: UUID): Boolean =
+        markeringRepository
+            .hentGjeldendeMarkeringerForBehandling(referanse)
+            .any {
+                it.markeringType == MarkeringForBehandling.KLAR_TIL_BEHANDLING
             }
 
     private fun skalHaAutomatiskSoningHaster(oppgaveOppdatering: OppgaveOppdatering): Boolean =

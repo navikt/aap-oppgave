@@ -76,12 +76,21 @@ class OppdaterOppgaveService(
         val eksisterendeOppgaver = oppgaveRepository.hentOppgaver(referanse = oppgaveOppdatering.referanse)
         val oppgaveMap = eksisterendeOppgaver.associateBy({ AvklaringsbehovKode(it.avklaringsbehovKode) }, { it })
 
+        val varHosKvalitetssikrer = eksisterendeOppgaver.any {
+            it.status == Status.OPPRETTET &&
+                    it.avklaringsbehovKode == Definisjon.KVALITETSSIKRING.kode.name
+        }
+        val erHosKvalitetssikrer =
+            oppgaveOppdatering.aktivtAvklaringsbehov?.kode == Definisjon.KVALITETSSIKRING.kode.name
+
+        val overgangKvalitetssikrer = !varHosKvalitetssikrer && erHosKvalitetssikrer
+
         when (oppgaveOppdatering.behandlingStatus) {
             BehandlingStatus.LUKKET -> avslutteOppgaver(eksisterendeOppgaver)
             else -> oppdaterOppgaver(oppgaveOppdatering, oppgaveMap)
         }
 
-        markeringService.opprettMarkeringHendelser(oppgaveOppdatering).let { endringer ->
+        markeringService.opprettMarkeringHendelser(oppgaveOppdatering, overgangKvalitetssikrer).let { endringer ->
             if (endringer.any { it.erEndret() }) sendOppgaveStatusOppdatert(oppgaveOppdatering.referanse)
         }
 
