@@ -13,6 +13,7 @@ import no.nav.aap.oppgave.metrikker.prometheus
 import java.net.URI
 import java.time.Duration
 import kotlin.text.isBlank
+import org.slf4j.LoggerFactory
 
 private data class HentVeilederRequest(
     val fnr: String
@@ -27,6 +28,8 @@ interface IVeilarbarboppfolgingGateway {
 }
 
 object VeilarbarboppfolgingGateway : IVeilarbarboppfolgingGateway {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     private val veilarboppVeiledercache = Caffeine.newBuilder()
         .maximumSize(1000)
         .expireAfterWrite(Duration.ofHours(4))
@@ -62,7 +65,9 @@ object VeilarbarboppfolgingGateway : IVeilarbarboppfolgingGateway {
                     Header("Nav-Consumer-Id", "aap-oppgave"),
                 )
             )
-            val resp = client.post<HentVeilederRequest, HentVeilederResponse?>(hentVeilederUrl, request)
+            val resp = loggVeilederoppslag(log, hentVeilederUrl) {
+                client.post<HentVeilederRequest, HentVeilederResponse?>(hentVeilederUrl, request)
+            }
 
             resp ?: HentVeilederResponse(null)
         }.let {

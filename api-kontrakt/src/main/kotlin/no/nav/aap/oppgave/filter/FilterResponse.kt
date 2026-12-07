@@ -12,4 +12,5 @@ enum class FilterTypeDto {
     GENERELL,
     ALLE_OPPGAVER,
     KVALITETSSIKRING,
+    HASTEMARKERING
 }

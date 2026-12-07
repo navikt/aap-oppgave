@@ -45,7 +45,8 @@ class OppdaterOppgaveEnhetJobb(
             .filter {
                 it.person!!.adressebeskyttelse!!
                     .any { adressebeskyttelse ->
-                        adressebeskyttelse.gradering == Adressebeskyttelseskode.STRENGT_FORTROLIG
+                        adressebeskyttelse.gradering == Adressebeskyttelseskode.STRENGT_FORTROLIG ||
+                        adressebeskyttelse.gradering == Adressebeskyttelseskode.STRENGT_FORTROLIG_UTLAND
                     }
             }
             .map { it.ident }
