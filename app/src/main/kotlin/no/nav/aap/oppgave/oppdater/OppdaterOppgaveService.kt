@@ -403,7 +403,7 @@ class OppdaterOppgaveService(
         eksisterendeOppgave: Oppgave,
         avklaringsbehov: AvklaringsbehovHendelse,
     ) {
-        // oppgave kan gjenåpnes uten å være sendt i retur fra totrinn - følger da samme regler for tildeling som første gang gjennom flyt
+        // oppgave kan gjenåpnes uten å være sendt i retur fra totrinn - følger da samme regler for tildeling som første gang gjennom flyt hvis ikke person har sluttet
         prøvÅReservereTilDenSomLøsteForrigeAvklaringsbehov(
             oppgaveOppdatering,
             eksisterendeOppgave.oppgaveId(),
@@ -673,17 +673,23 @@ class OppdaterOppgaveService(
             ?: return
 
         val (forrigeAvklaringsbehovKode, hvemLøsteForrigeIdent) = hvemLøsteForrigeAvklaringsbehov
+
         if (hvemLøsteForrigeIdent == KELVIN) {
             log.info("Ingen automatisk tilordning av oppgave(id=${eksisterendeOppgaveId.id}): KELVIN løste forrige avklaringsbehov")
-        } else if (sammeSaksbehandlerType(forrigeAvklaringsbehovKode, avklaringsbehovHendelse.avklaringsbehovKode)) {
-            log.info("Prøver å tilordne oppgave(id=${eksisterendeOppgaveId.id}) automatisk til: $hvemLøsteForrigeIdent. Gjenåpnet: $gjenåpnerOppgave")
-            reserverOppgaveService.reserverOppgaveUtenTilgangskontroll(
-                oppgaveOppdatering.referanse,
-                hvemLøsteForrigeIdent
-            )
-        } else {
-            log.info("Ingen automatisk tilordning av oppgave(id=${eksisterendeOppgaveId.id}): Forskjellig saksbehandler-type mellom $forrigeAvklaringsbehovKode og ${avklaringsbehovHendelse.avklaringsbehovKode}")
+            return
         }
+
+
+        if (!sammeSaksbehandlerType(forrigeAvklaringsbehovKode, avklaringsbehovHendelse.avklaringsbehovKode)) {
+            log.info("Ingen automatisk tilordning av oppgave(id=${eksisterendeOppgaveId.id}): Forskjellig saksbehandler-type mellom $forrigeAvklaringsbehovKode og ${avklaringsbehovHendelse.avklaringsbehovKode}")
+            return
+        }
+
+        log.info("Prøver å tilordne oppgave(id=${eksisterendeOppgaveId.id}) automatisk til: $hvemLøsteForrigeIdent. Gjenåpnet: $gjenåpnerOppgave")
+        reserverOppgaveService.reserverOppgaveUtenTilgangskontroll(
+            oppgaveOppdatering.referanse,
+            hvemLøsteForrigeIdent
+        )
     }
 
     private fun sendOppgaveStatusOppdatert(behandlingsreferanse: UUID) {
@@ -698,4 +704,5 @@ class OppdaterOppgaveService(
             )
         }
     }
+
 }

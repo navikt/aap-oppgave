@@ -56,6 +56,21 @@ class ReserverOppgaveService(
             log.warn("Fant ingen åpne oppgaver å reservere uten tilgangskontroll gitt behandlingsreferanse $behandlingsReferanse")
             return
         }
+
+        val harSluttet = try {
+            harSluttetEllerFinnesIkke(ident)
+        } catch (e: Exception) {
+            log.warn(
+                "Kunne ikke kontrollere ansattstatus i NOM. Hopper over automatisk reservasjon av oppgave $oppgaveSomSkalReserveres.",
+                e
+            )
+            return
+        }
+
+        if (harSluttet) {
+            log.info("Ingen automatisk tilordning av oppgave(id=${oppgaveSomSkalReserveres.id}): $ident har sluttet eller finnes ikke i NOM.")
+            return
+        }
         reserverOppgave(oppgaveSomSkalReserveres, ident, ident)
         log.info("Reserverte oppgave $oppgaveSomSkalReserveres uten tilgangskontroll for $ident.")
     }
@@ -79,5 +94,10 @@ class ReserverOppgaveService(
             }"
         )
         return oppgaverSomSkalReserveres.map { it.id }
+    }
+
+    private fun harSluttetEllerFinnesIkke(ident: String): Boolean {
+        val ansattInfo = ansattInfoGateway.hentAnsattStatuser(listOf(ident)).single { it.id == ident }
+        return no.nav.aap.oppgave.harSluttetEllerFinnesIkke(ansattInfo)
     }
 }

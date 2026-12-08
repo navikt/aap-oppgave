@@ -7,7 +7,8 @@ interface FeatureToggle {
 enum class FeatureToggles(private val toggleKey: String) : FeatureToggle {
     VarsleOmOppgaverEldreEnn7Dager("VarsleOmOppgaverEldreEnn7Dager"),
     OppgavekoSykepenger("OppgavekoSykepenger"),
-    OppgavekoNySakEtterOpphor("OppgavekoNySakEtterOpphor");
+    OppgavekoNySakEtterOpphor("OppgavekoNySakEtterOpphor"),
+    FjerneAnsatteSomHarSluttetJobb("FjerneAnsatteSomHarSluttetJobb");
 
     override fun key(): String = toggleKey
 }
