@@ -11,6 +11,8 @@ enum class OppgaveSorteringFelt {
     RESERVERT_AV,
     TILBAKEKREVINGS_BELOP,
     MAKSDATO_SP,
+    MAKSDATO_ARENA,
+    KRAVDATO_ARENA,
     HASTEMARKERT_DATO,
 }
 

@@ -21,6 +21,7 @@ import no.nav.aap.behandlingsflyt.kontrakt.hendelse.MottattDokumentDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.TilbakekrevingsbehandlingOppdatertHendelse
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerDto as GjenståendeSykedagerHendelseDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerGrunnlagDto
+import no.nav.aap.behandlingsflyt.kontrakt.hendelse.NySakEtterOpphørArenaDto as NySakEtterOpphørArenaHendelseDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.UførevedtakDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.UførevedtakResultatDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.dokumenter.TilbakekrevingBehandlingsstatus
@@ -669,6 +670,37 @@ class OppgaveApiTest {
         }
         assertThat(tagsPerSak["1001"]).isEqualTo(forventet)
         assertThat(tagsPerSak["1002"]).isNull()
+    }
+
+    @Test
+    fun `ny sak etter opphør i Arena skal lagres per behandling og vises i oppgaveliste`() {
+        val behandlingRef = UUID.randomUUID()
+        val annenBehandlingRef = UUID.randomUUID()
+        val nySakEtterOpphør = NySakEtterOpphørArenaHendelseDto(
+            erKantIKant = true,
+            maksdato = LocalDate.of(2026, 1, 2),
+            kravFradato = LocalDate.of(2026, 1, 5),
+        )
+
+        oppdaterOppgaver(
+            sykedagerHendelse("1201", behandlingRef, Definisjon.AVKLAR_SYKDOM, null)
+                .copy(nySakEtterOpphørArena = nySakEtterOpphør)
+        )
+        oppdaterOppgaver(sykedagerHendelse("1202", annenBehandlingRef, Definisjon.AVKLAR_SYKDOM, null))
+
+        plukkOppgave(hentOppgaveVisningsinfo(behandlingRef)!!.oppgaveId())
+        plukkOppgave(hentOppgaveVisningsinfo(annenBehandlingRef)!!.oppgaveId())
+        val nySakPerSak = hentMineOppgaver().oppgaver.associate {
+            it.behandlingskontekst.saksnummer to it.nySakEtterOpphørArena
+        }
+        assertThat(nySakPerSak["1201"]).isEqualTo(
+            NySakEtterOpphørArenaDto(
+                erKantIKant = true,
+                maksdato = LocalDate.of(2026, 1, 2),
+                kravFradato = LocalDate.of(2026, 1, 5),
+            )
+        )
+        assertThat(nySakPerSak["1202"]).isNull()
     }
 
     @Test

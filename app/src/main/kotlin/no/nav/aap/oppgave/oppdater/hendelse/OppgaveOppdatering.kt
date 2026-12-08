@@ -3,6 +3,7 @@ package no.nav.aap.oppgave.oppdater.hendelse
 import no.nav.aap.oppgave.AvklaringsbehovKode
 import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedager
 import no.nav.aap.oppgave.mottattdokument.MottattDokument
+import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArena
 import no.nav.aap.oppgave.ForespørselSendtTilBehandler
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtak
 import no.nav.aap.oppgave.verdityper.BehandlingMetadata
@@ -45,6 +46,7 @@ data class OppgaveOppdatering(
     val aktivtAvklaringsbehov: AvklaringsbehovKode? = null,
     val gjenståendeSykedager: GjenståendeSykedager? = null,
     val saksbehandlereSomIkkeKanBeslutte: List<String>? = null,
+    val nySakEtterOpphørArena: NySakEtterOpphørArena? = null,
 ) {
     init {
         require(reserverTilPerAvklaringsbehov.values.none { it == KELVIN }) { "kan ikke reservere oppgave til KELVIN" }
