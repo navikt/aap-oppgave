@@ -6,6 +6,7 @@ import java.io.Closeable
 data class LoggingKontekst(
     val saksnummer: String? = null,
     val journalpostId: String? = null,
+    val referanse: String? = null,
 ) : Closeable {
     init {
         if (saksnummer != null) {
@@ -13,6 +14,9 @@ data class LoggingKontekst(
         }
         if (journalpostId != null) {
             MDC.put("journalpostId", journalpostId)
+        }
+        if (referanse != null) {
+            MDC.put("referanse", referanse)
         }
     }
 
@@ -22,6 +26,9 @@ data class LoggingKontekst(
         }
         if (journalpostId != null) {
             MDC.remove("journalpostId")
+        }
+        if (referanse != null) {
+            MDC.remove("referanse")
         }
     }
 }

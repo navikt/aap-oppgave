@@ -8,9 +8,5 @@ data class AnsattInfoRespons(
 )
 
 data class AnsattInfoData(
-    val ressurs: NomRessurs?,
-)
-
-data class NomRessurs(
-    val visningsnavn: String,
+    val ressurs: NomRessurs,
 )

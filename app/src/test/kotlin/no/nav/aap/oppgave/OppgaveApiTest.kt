@@ -21,6 +21,7 @@ import no.nav.aap.behandlingsflyt.kontrakt.hendelse.MottattDokumentDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.TilbakekrevingsbehandlingOppdatertHendelse
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerDto as GjenståendeSykedagerHendelseDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerGrunnlagDto
+import no.nav.aap.behandlingsflyt.kontrakt.hendelse.NySakEtterOpphørArenaDto as NySakEtterOpphørArenaHendelseDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.UførevedtakDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.UførevedtakResultatDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.dokumenter.TilbakekrevingBehandlingsstatus
@@ -48,7 +49,11 @@ import no.nav.aap.oppgave.enhet.PersonRequest
 import no.nav.aap.oppgave.fakes.AzureTokenGen
 import no.nav.aap.oppgave.fakes.Fakes
 import no.nav.aap.oppgave.fakes.FakesConfig
+import no.nav.aap.oppgave.fakes.FORTROLIG_IDENT
 import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_IDENT
+import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_UTLAND_IDENT
+import no.nav.aap.oppgave.fakes.TOM_ADRESSEBESKYTTELSE_IDENT
+import no.nav.aap.oppgave.fakes.UGRADERT_IDENT
 import no.nav.aap.oppgave.hent.OppgaveVisningsinformasjonResponse
 import no.nav.aap.oppgave.hent.VenteInformasjonResponse
 import no.nav.aap.oppgave.klienter.pdl.PdlGraphqlGateway
@@ -668,6 +673,37 @@ class OppgaveApiTest {
     }
 
     @Test
+    fun `ny sak etter opphør i Arena skal lagres per behandling og vises i oppgaveliste`() {
+        val behandlingRef = UUID.randomUUID()
+        val annenBehandlingRef = UUID.randomUUID()
+        val nySakEtterOpphør = NySakEtterOpphørArenaHendelseDto(
+            erKantIKant = true,
+            maksdato = LocalDate.of(2026, 1, 2),
+            kravFradato = LocalDate.of(2026, 1, 5),
+        )
+
+        oppdaterOppgaver(
+            sykedagerHendelse("1201", behandlingRef, Definisjon.AVKLAR_SYKDOM, null)
+                .copy(nySakEtterOpphørArena = nySakEtterOpphør)
+        )
+        oppdaterOppgaver(sykedagerHendelse("1202", annenBehandlingRef, Definisjon.AVKLAR_SYKDOM, null))
+
+        plukkOppgave(hentOppgaveVisningsinfo(behandlingRef)!!.oppgaveId())
+        plukkOppgave(hentOppgaveVisningsinfo(annenBehandlingRef)!!.oppgaveId())
+        val nySakPerSak = hentMineOppgaver().oppgaver.associate {
+            it.behandlingskontekst.saksnummer to it.nySakEtterOpphørArena
+        }
+        assertThat(nySakPerSak["1201"]).isEqualTo(
+            NySakEtterOpphørArenaDto(
+                erKantIKant = true,
+                maksdato = LocalDate.of(2026, 1, 2),
+                kravFradato = LocalDate.of(2026, 1, 5),
+            )
+        )
+        assertThat(nySakPerSak["1202"]).isNull()
+    }
+
+    @Test
     fun `harBeslutterbegrensning er false når oppgaven ikke er en beslutteroppgave`() {
         val behandlingRef = UUID.randomUUID()
         val hendelse = sykedagerHendelse("1005", behandlingRef, Definisjon.AVKLAR_SYKDOM, null)
@@ -1177,10 +1213,29 @@ class OppgaveApiTest {
 
     // TODO: Flytt denne i egen klasse når fakes er skrevet om
     @Test
-    fun `Skal avreservere og flytte oppgaver til Vikafossen dersom person har fått strengt fortrolig adresse`() {
-        val oppgaveId1 = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
-        val oppgaveId2 = opprettOppgave(dataSource = dataSource)
-        val oppgave2Før = hentOppgaveGittOppgaveId(oppgaveId2)
+    fun `Skal avreservere og flytte oppgaver for begge strengt fortrolige graderinger til Vikafossen`() {
+        val strengtFortroligId = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
+        val strengtFortroligUtlandId =
+            opprettOppgave(personIdent = STRENGT_FORTROLIG_UTLAND_IDENT, dataSource = dataSource)
+        val fortroligId = opprettOppgave(personIdent = FORTROLIG_IDENT, dataSource = dataSource)
+        val ugradertId = opprettOppgave(personIdent = UGRADERT_IDENT, dataSource = dataSource)
+        val utenAdressebeskyttelseId =
+            opprettOppgave(personIdent = TOM_ADRESSEBESKYTTELSE_IDENT, dataSource = dataSource)
+
+        reserverOppgave(strengtFortroligId, "saksbehandler", "saksbehandler")
+        reserverOppgave(strengtFortroligUtlandId, "saksbehandler", "saksbehandler")
+        reserverOppgave(fortroligId, "saksbehandler", "saksbehandler")
+        reserverOppgave(ugradertId, "saksbehandler", "saksbehandler")
+        reserverOppgave(utenAdressebeskyttelseId, "saksbehandler", "saksbehandler")
+
+        val fortroligFør = hentOppgaveGittOppgaveId(fortroligId)
+        val ugradertFør = hentOppgaveGittOppgaveId(ugradertId)
+        val utenAdressebeskyttelseFør = hentOppgaveGittOppgaveId(utenAdressebeskyttelseId)
+        assertEquals("saksbehandler", hentOppgaveGittOppgaveId(strengtFortroligId).reservertAv)
+        assertEquals("saksbehandler", hentOppgaveGittOppgaveId(strengtFortroligUtlandId).reservertAv)
+        assertEquals("saksbehandler", fortroligFør.reservertAv)
+        assertEquals("saksbehandler", ugradertFør.reservertAv)
+        assertEquals("saksbehandler", utenAdressebeskyttelseFør.reservertAv)
 
         dataSource.transaction {
             OppdaterOppgaveEnhetJobb(
@@ -1194,12 +1249,19 @@ class OppgaveApiTest {
             )
         }
 
-        val oppgave1 = hentOppgaveGittOppgaveId(oppgaveId1)
-        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, oppgave1.enhet)
-        assertNull(oppgave1.reservertAv)
-        assertEquals("Kelvin", oppgave1.endretAv)
-        val oppgave2Etter = hentOppgaveGittOppgaveId(oppgaveId2)
-        assertEquals(oppgave2Før, oppgave2Etter)
+        val strengtFortrolig = hentOppgaveGittOppgaveId(strengtFortroligId)
+        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, strengtFortrolig.enhet)
+        assertNull(strengtFortrolig.reservertAv)
+        assertEquals("Kelvin", strengtFortrolig.endretAv)
+
+        val strengtFortroligUtland = hentOppgaveGittOppgaveId(strengtFortroligUtlandId)
+        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, strengtFortroligUtland.enhet)
+        assertNull(strengtFortroligUtland.reservertAv)
+        assertEquals("Kelvin", strengtFortroligUtland.endretAv)
+
+        assertEquals(fortroligFør, hentOppgaveGittOppgaveId(fortroligId))
+        assertEquals(ugradertFør, hentOppgaveGittOppgaveId(ugradertId))
+        assertEquals(utenAdressebeskyttelseFør, hentOppgaveGittOppgaveId(utenAdressebeskyttelseId))
     }
 
     @Test

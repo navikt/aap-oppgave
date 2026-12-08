@@ -11,6 +11,7 @@ import no.nav.aap.behandlingsflyt.kontrakt.hendelse.BehandlingMetadata
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.EndringDTO
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.GjenståendeSykedagerDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.MottattDokumentDto
+import no.nav.aap.behandlingsflyt.kontrakt.hendelse.NySakEtterOpphørArenaDto
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.ÅrsakTilRetur
 import no.nav.aap.behandlingsflyt.kontrakt.hendelse.ÅrsakTilSettPåVent
 import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
@@ -38,6 +39,7 @@ fun behandlingFlytHendelse(
     aktivtAvklaringsbehov: Definisjon? = null,
     gjenståendeSykedager: GjenståendeSykedagerDto? = null,
     saksbehandlereSomIkkeKanBeslutte: List<String>? = null,
+    nySakEtterOpphørArena: NySakEtterOpphørArenaDto? = null,
     block: BehandlingFlytHendelseBuilder.() -> Unit = {}
 ): BehandlingFlytStoppetHendelse {
     val builder = BehandlingFlytHendelseBuilder().apply(block)
@@ -63,7 +65,8 @@ fun behandlingFlytHendelse(
         reserverTilPerAvklaringsbehov = reserverTilPerAvklaringsbehov ?: emptyMap(),
         aktivtAvklaringsbehov = aktivtAvklaringsbehov,
         gjenståendeSykedager = gjenståendeSykedager,
-        saksbehandlereSomIkkeKanBeslutte = saksbehandlereSomIkkeKanBeslutte
+        saksbehandlereSomIkkeKanBeslutte = saksbehandlereSomIkkeKanBeslutte,
+        nySakEtterOpphørArena = nySakEtterOpphørArena
     )
 }
 
