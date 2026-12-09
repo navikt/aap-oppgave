@@ -125,7 +125,7 @@ class PlukkOppgaveService(
                 OppgaveRepository(it).hentOppgave(oppgaveId)
             }
 
-            val harTilgang = TilgangService.sjekkTilgang(oppgave.tilAvklaringsbehovReferanseDto(), token)
+            val harTilgang = TilgangService.sjekkTilgang(oppgave, token)
 
             if (!harTilgang) {
                 dataSource.transaction { connection ->

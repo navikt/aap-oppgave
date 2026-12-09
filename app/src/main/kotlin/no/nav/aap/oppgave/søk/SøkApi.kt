@@ -65,7 +65,7 @@ fun NormalOpenAPIRoute.søkApi(
         val harAdressebeskyttelse = oppgaver.any { harAdressebeskyttelse(it) }
         val harTilgang = oppgaver.all {
             TilgangService.sjekkTilgang(
-                it.tilAvklaringsbehovReferanseDto(),
+                it,
                 token(),
                 Operasjon.SE
             )

@@ -53,6 +53,11 @@ import no.nav.aap.oppgave.gjenståendesykedager.GjenståendeSykedagerRepository
 import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArena
 import no.nav.aap.oppgave.nysaketteropphor.NySakEtterOpphørArenaRepository
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112AvklaringsbehovKoder
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112OppdatertHendelse
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112Retur
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112Status
+import no.nav.aap.oppgave.verdityper.Behandlingstype
 import no.nav.aap.oppgave.unleash.UnleashService
 import no.nav.aap.oppgave.unleash.UnleashServiceProvider
 import no.nav.aap.oppgave.verdityper.MarkeringForBehandling
@@ -1519,6 +1524,137 @@ class OppdaterOppgaveServiceTest {
         val oppgavePostmottak = hentOppgaverForBehandling(behandlingsRefPostmottak).first()
         assertThat(oppgavePostmottak.saksnummer).isEqualTo(saksnummer.toString())
     }
+
+    @Test
+    fun `Postmottak skal ikke arve Arena-saksnummer fra 11-12-oppgave`() {
+        val saksnummer = Saksnummer("112244")
+        val nå = LocalDateTime.now()
+
+        sendBehandlingFlytStoppetHendelse(
+            behandlingFlytHendelse(
+                saksnummer, BehandlingReferanse(UUID.randomUUID()), aktivtAvklaringsbehov = Definisjon.AVKLAR_SYKDOM
+            ) {
+                avklaringsbehov(Definisjon.AVKLAR_SYKDOM, AvklaringsbehovStatus.OPPRETTET) {
+                    endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå.minusHours(2))
+                }
+            }
+        )
+        sendOppgaveOppdatering(vurdering1112Hendelse(UUID.randomUUID(), Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
+
+        val behandlingsRefPostmottak = BehandlingReferanse(UUID.randomUUID())
+        sendDokumentFlytStoppetHendelse(
+            DokumentflytStoppetHendelse(
+                journalpostId = JournalpostId(124L),
+                ident = "12345678901",
+                referanse = behandlingsRefPostmottak.referanse,
+                behandlingType = no.nav.aap.postmottak.kontrakt.behandling.TypeBehandling.Journalføring,
+                status = no.nav.aap.postmottak.kontrakt.behandling.Status.OPPRETTET,
+                avklaringsbehov = listOf(
+                    no.nav.aap.postmottak.kontrakt.hendelse.AvklaringsbehovHendelseDto(
+                        avklaringsbehovDefinisjon = no.nav.aap.postmottak.kontrakt.avklaringsbehov.Definisjon.AVKLAR_SAK,
+                        status = no.nav.aap.postmottak.kontrakt.avklaringsbehov.Status.OPPRETTET,
+                        endringer = listOf(
+                            no.nav.aap.postmottak.kontrakt.hendelse.EndringDTO(
+                                status = no.nav.aap.postmottak.kontrakt.avklaringsbehov.Status.OPPRETTET,
+                                endretAv = "Kelvin",
+                                tidsstempel = nå.minusDays(2)
+                            )
+                        ),
+                    ),
+                ),
+                aktivtAvklaringsbehov = no.nav.aap.postmottak.kontrakt.avklaringsbehov.Definisjon.AVKLAR_SAK,
+                opprettetTidspunkt = nå.minusDays(2),
+                hendelsesTidspunkt = nå.minusHours(5),
+            )
+        )
+
+        val oppgavePostmottak = hentOppgaverForBehandling(behandlingsRefPostmottak).first()
+        assertThat(oppgavePostmottak.saksnummer).isEqualTo(saksnummer.toString())
+    }
+
+    @Test
+    fun `11-12-vurdering fra Arena går gjennom vurdering, retur og beslutning`() {
+        val referanse = UUID.randomUUID()
+        val behandlingsref = BehandlingReferanse(referanse)
+        val retur = Vurdering1112Retur("B123456", "Mangler dokumentasjon", LocalDateTime.now().minusHours(1))
+
+        // Opprettet: veilederoppgave
+        sendOppgaveOppdatering(vurdering1112Hendelse(referanse, Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
+        val vurderingsoppgave = hentOppgaverForBehandling(behandlingsref).single()
+        assertThat(vurderingsoppgave.avklaringsbehovKode).isEqualTo(Vurdering1112AvklaringsbehovKoder.VURDER_11_12.kode)
+        assertThat(vurderingsoppgave.behandlingstype).isEqualTo(Behandlingstype.ARENA_UNNTAK_11_12)
+        assertThat(vurderingsoppgave.saksnummer).isEqualTo("2024-123")
+        assertThat(vurderingsoppgave.status).isEqualTo(Status.OPPRETTET)
+
+        // Til beslutning: veilederoppgaven lukkes, beslutteroppgave opprettes
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(
+                referanse,
+                Vurdering1112Status.TIL_BESLUTNING,
+                sendtTilBeslutningAv = "V123456",
+                vurdertAv = listOf("V123456"),
+            ).tilOppgaveOppdatering()
+        )
+        assertThat(hentOppgaverForBehandling(behandlingsref).filter { it.status == Status.OPPRETTET }.map { it.avklaringsbehovKode })
+            .containsExactly(Vurdering1112AvklaringsbehovKoder.BESLUTT_11_12.kode)
+        assertThat(hentIkkeBesluttere(behandlingsref)).containsExactly("V123456")
+
+        // Sendt tilbake: veilederoppgaven gjenåpnes med retur og reserveres til veilederen
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(
+                referanse,
+                Vurdering1112Status.SENDT_TILBAKE,
+                sendtTilBeslutningAv = "V123456",
+                retur = retur,
+                vurdertAv = listOf("V123456"),
+            ).tilOppgaveOppdatering()
+        )
+        val returOppgave = hentOppgaverForBehandling(behandlingsref).single { it.status == Status.OPPRETTET }
+        assertThat(returOppgave.avklaringsbehovKode).isEqualTo(Vurdering1112AvklaringsbehovKoder.VURDER_11_12.kode)
+        assertThat(returOppgave.returInformasjon?.status).isEqualTo(ReturStatus.RETUR_FRA_BESLUTTER)
+        assertThat(returOppgave.returInformasjon?.begrunnelse).isEqualTo("Mangler dokumentasjon")
+        assertThat(returOppgave.returInformasjon?.endretAv).isEqualTo("B123456")
+        assertThat(returOppgave.reservertAv).isEqualTo("V123456")
+
+        // Til beslutning igjen
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(
+                referanse,
+                Vurdering1112Status.TIL_BESLUTNING,
+                sendtTilBeslutningAv = "V123456",
+                vurdertAv = listOf("V123456"),
+            ).tilOppgaveOppdatering()
+        )
+        assertThat(hentOppgaverForBehandling(behandlingsref).filter { it.status == Status.OPPRETTET }.map { it.avklaringsbehovKode })
+            .containsExactly(Vurdering1112AvklaringsbehovKoder.BESLUTT_11_12.kode)
+
+        // Besluttet: alle oppgaver lukkes
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(referanse, Vurdering1112Status.BESLUTTET, vurdertAv = listOf("V123456"))
+                .tilOppgaveOppdatering()
+        )
+        val avsluttet = hentOppgaverForBehandling(behandlingsref)
+        assertThat(avsluttet).hasSize(2)
+        assertThat(avsluttet).allMatch { it.status == Status.AVSLUTTET }
+    }
+
+    private fun vurdering1112Hendelse(
+        referanse: UUID,
+        status: Vurdering1112Status,
+        sendtTilBeslutningAv: String? = null,
+        retur: Vurdering1112Retur? = null,
+        vurdertAv: List<String> = emptyList(),
+    ) = Vurdering1112OppdatertHendelse(
+        referanse = referanse,
+        arenasaksnummer = "2024-123",
+        personIdent = "12345678901",
+        opprettetTidspunkt = LocalDateTime.now().minusDays(1),
+        status = status,
+        sendtTilBeslutningAv = sendtTilBeslutningAv,
+        sendtTilBeslutningTidspunkt = sendtTilBeslutningAv?.let { LocalDateTime.now().minusHours(2) },
+        retur = retur,
+        vurdertAv = vurdertAv,
+    )
 
     @Test
     fun `soning i revurdering oppretter og fjerner automatisk hastemarkering`() {

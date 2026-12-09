@@ -73,6 +73,10 @@ import no.nav.aap.oppgave.server.server
 import no.nav.aap.oppgave.søk.SøkRequest
 import no.nav.aap.oppgave.søk.SøkResponse
 import no.nav.aap.oppgave.tilbakekreving.TilbakekrevingRepository
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112AvklaringsbehovKoder
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112OppdatertHendelse
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112Status
+import no.nav.aap.oppgave.verdityper.Behandlingstype
 import no.nav.aap.oppgave.tildel.SaksbehandlerSøkRequest
 import no.nav.aap.oppgave.tildel.SaksbehandlerSøkResponse
 import no.nav.aap.oppgave.tildel.TildelOppgaveRequest
@@ -440,6 +444,35 @@ class OppgaveApiTest {
         }
 
 
+    }
+
+    @Test
+    fun `Arena 11-12-vurdering gir oppgave som kan plukkes med tilgang til person`(fakesConfig: FakesConfig) {
+        val referanse = UUID.randomUUID()
+
+        oppdaterVurdering1112Oppgaver(
+            Vurdering1112OppdatertHendelse(
+                referanse = referanse,
+                arenasaksnummer = "2024-456",
+                personIdent = "12345678910",
+                opprettetTidspunkt = LocalDateTime.now(),
+                status = Vurdering1112Status.ÅPEN,
+            )
+        )
+
+        val oppgave = hentOppgaveVisningsinfo(referanse)!!
+        assertThat(oppgave.saksnummer).isEqualTo("2024-456")
+        dataSource.transaction {
+            val lagret = OppgaveRepository(it).hentOppgaver(referanse).single()
+            assertThat(lagret.avklaringsbehovKode).isEqualTo(Vurdering1112AvklaringsbehovKoder.VURDER_11_12.kode)
+            assertThat(lagret.behandlingstype).isEqualTo(Behandlingstype.ARENA_UNNTAK_11_12)
+        }
+
+        fakesConfig.negativtSvarFraTilgangForPerson = setOf("12345678910")
+        assertThrows<ManglerTilgangException> { plukkOppgave(oppgave.oppgaveId()) }
+
+        fakesConfig.negativtSvarFraTilgangForPerson = setOf()
+        assertThat(plukkOppgave(hentOppgaveVisningsinfo(referanse)!!.oppgaveId())).isNotNull()
     }
 
     @Test
@@ -1967,6 +2000,13 @@ class OppgaveApiTest {
         return client.post(
             URI.create("http://localhost:$port/oppdater-tilbakekreving-oppgaver"),
             PostRequest(body = tilbakekrevingsbehandlingOppdatertHendelse)
+        )
+    }
+
+    private fun oppdaterVurdering1112Oppgaver(hendelse: Vurdering1112OppdatertHendelse): Unit? {
+        return client.post(
+            URI.create("http://localhost:$port/oppdater-arena-1112-oppgaver"),
+            PostRequest(body = hendelse)
         )
     }
 

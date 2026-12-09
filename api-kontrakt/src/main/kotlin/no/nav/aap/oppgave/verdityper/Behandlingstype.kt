@@ -17,4 +17,7 @@ enum class Behandlingstype(val fraBehandlingsflyt: Boolean) {
     DOKUMENT_HÅNDTERING(false),
     JOURNALFØRING(false),
     UNDER_18(false),
+
+    // Fra arena-unntaksvurdering
+    ARENA_UNNTAK_11_12(false),
 }
