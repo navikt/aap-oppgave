@@ -93,6 +93,27 @@ class Vurdering1112MappingTest {
     }
 
     @Test
+    fun `avsluttet uten beslutning lukker behandlingen`() {
+        val oppdatering = hendelse(Vurdering1112Status.AVSLUTTET).tilOppgaveOppdatering()
+
+        assertThat(oppdatering.behandlingStatus).isEqualTo(BehandlingStatus.LUKKET)
+        assertThat(oppdatering.aktivtAvklaringsbehov).isNull()
+        assertThat(oppdatering.avklaringsbehov).isEmpty()
+    }
+
+    @Test
+    fun `avsluttet krever verken innsending eller retur`() {
+        val oppdatering = hendelse(
+            Vurdering1112Status.AVSLUTTET,
+            sendtTilBeslutningAv = null,
+            sendtTilBeslutningTidspunkt = null,
+            retur = null,
+        ).tilOppgaveOppdatering()
+
+        assertThat(oppdatering.behandlingStatus).isEqualTo(BehandlingStatus.LUKKET)
+    }
+
+    @Test
     fun `innsending til beslutning får tidspunktet fra hendelsen`() {
         val sendtTidspunkt = nå.minusHours(3)
         val oppdatering = hendelse(

@@ -20,16 +20,17 @@ fun Vurdering1112OppdatertHendelse.tilOppgaveOppdatering(): OppgaveOppdatering {
         saksnummer = arenasaksnummer,
         referanse = referanse,
         journalpostId = null,
-        behandlingStatus = if (status == Vurdering1112Status.BESLUTTET) BehandlingStatus.LUKKET else BehandlingStatus.ÅPEN,
+        behandlingStatus = if (status in setOf(Vurdering1112Status.BESLUTTET, Vurdering1112Status.AVSLUTTET))
+            BehandlingStatus.LUKKET else BehandlingStatus.ÅPEN,
         behandlingstype = Behandlingstype.ARENA_UNNTAK_11_12,
         opprettetTidspunkt = opprettetTidspunkt,
         avklaringsbehov = tilAvklaringsbehov(),
         aktivtAvklaringsbehov = when (status) {
             Vurdering1112Status.ÅPEN,
             Vurdering1112Status.SENDT_TILBAKE -> VURDER
-
             Vurdering1112Status.TIL_BESLUTNING -> BESLUTT
-            Vurdering1112Status.BESLUTTET -> null
+            Vurdering1112Status.BESLUTTET,
+            Vurdering1112Status.AVSLUTTET -> null
         },
         vurderingsbehov = emptyList(),
         årsakTilOpprettelse = null,
@@ -82,7 +83,8 @@ private fun Vurdering1112OppdatertHendelse.tilAvklaringsbehov(): List<Avklarings
             )
         }
 
-        Vurdering1112Status.BESLUTTET -> emptyList()
+        Vurdering1112Status.BESLUTTET,
+        Vurdering1112Status.AVSLUTTET -> emptyList()
     }
 }
 

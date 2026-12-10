@@ -1638,6 +1638,69 @@ class OppdaterOppgaveServiceTest {
         assertThat(avsluttet).allMatch { it.status == Status.AVSLUTTET }
     }
 
+    @Test
+    fun `11-12-vurdering som avsluttes fra åpen lukker vurderingsoppgaven uten beslutteroppgave`() {
+        val referanse = UUID.randomUUID()
+        val behandlingsref = BehandlingReferanse(referanse)
+
+        sendOppgaveOppdatering(vurdering1112Hendelse(referanse, Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
+        assertThat(hentOppgaverForBehandling(behandlingsref).single().status).isEqualTo(Status.OPPRETTET)
+
+        sendOppgaveOppdatering(vurdering1112Hendelse(referanse, Vurdering1112Status.AVSLUTTET).tilOppgaveOppdatering())
+
+        val oppgaver = hentOppgaverForBehandling(behandlingsref)
+        assertThat(oppgaver).hasSize(1)
+        assertThat(oppgaver.single().avklaringsbehovKode).isEqualTo(Vurdering1112AvklaringsbehovKoder.VURDER_11_12.kode)
+        assertThat(oppgaver.single().status).isEqualTo(Status.AVSLUTTET)
+    }
+
+    @Test
+    fun `11-12-vurdering som avsluttes etter retur lukker alle oppgaver`() {
+        val referanse = UUID.randomUUID()
+        val behandlingsref = BehandlingReferanse(referanse)
+
+        sendOppgaveOppdatering(vurdering1112Hendelse(referanse, Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(referanse, Vurdering1112Status.TIL_BESLUTNING, sendtTilBeslutningAv = "V123456")
+                .tilOppgaveOppdatering()
+        )
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(
+                referanse,
+                Vurdering1112Status.SENDT_TILBAKE,
+                sendtTilBeslutningAv = "V123456",
+                retur = Vurdering1112Retur("B123456", "Ikke relevant", LocalDateTime.now().minusHours(1)),
+            ).tilOppgaveOppdatering()
+        )
+        assertThat(hentOppgaverForBehandling(behandlingsref).single { it.status == Status.OPPRETTET }.avklaringsbehovKode)
+            .isEqualTo(Vurdering1112AvklaringsbehovKoder.VURDER_11_12.kode)
+
+        sendOppgaveOppdatering(vurdering1112Hendelse(referanse, Vurdering1112Status.AVSLUTTET).tilOppgaveOppdatering())
+
+        val oppgaver = hentOppgaverForBehandling(behandlingsref)
+        assertThat(oppgaver.map { it.avklaringsbehovKode }).containsExactlyInAnyOrder(
+            Vurdering1112AvklaringsbehovKoder.VURDER_11_12.kode,
+            Vurdering1112AvklaringsbehovKoder.BESLUTT_11_12.kode,
+        )
+        assertThat(oppgaver).allMatch { it.status == Status.AVSLUTTET }
+    }
+
+    @Test
+    fun `ny 11-12-vurdering på samme Arena-sak etter avsluttet vurdering får egen oppgave`() {
+        val førsteReferanse = UUID.randomUUID()
+        val andreReferanse = UUID.randomUUID()
+
+        sendOppgaveOppdatering(vurdering1112Hendelse(førsteReferanse, Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
+        sendOppgaveOppdatering(vurdering1112Hendelse(førsteReferanse, Vurdering1112Status.AVSLUTTET).tilOppgaveOppdatering())
+        sendOppgaveOppdatering(vurdering1112Hendelse(andreReferanse, Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
+
+        val første = hentOppgaverForBehandling(BehandlingReferanse(førsteReferanse)).single()
+        val andre = hentOppgaverForBehandling(BehandlingReferanse(andreReferanse)).single()
+        assertThat(første.status).isEqualTo(Status.AVSLUTTET)
+        assertThat(andre.status).isEqualTo(Status.OPPRETTET)
+        assertThat(andre.saksnummer).isEqualTo(første.saksnummer)
+    }
+
     private fun vurdering1112Hendelse(
         referanse: UUID,
         status: Vurdering1112Status,

@@ -30,6 +30,8 @@ enum class Vurdering1112Status {
     TIL_BESLUTNING,
     SENDT_TILBAKE,
     BESLUTTET,
+    /** Relevans NEI: vilkårene vurderes ikke, og behandlingen går ikke til beslutter. */
+    AVSLUTTET,
 }
 
 data class Vurdering1112Retur(
