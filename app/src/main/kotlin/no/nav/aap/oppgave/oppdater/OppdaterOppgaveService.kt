@@ -78,21 +78,20 @@ class OppdaterOppgaveService(
         val eksisterendeOppgaver = oppgaveRepository.hentOppgaver(referanse = oppgaveOppdatering.referanse)
         val oppgaveMap = eksisterendeOppgaver.associateBy({ AvklaringsbehovKode(it.avklaringsbehovKode) }, { it })
 
-        val varHosKvalitetssikrer = eksisterendeOppgaver.any {
-            it.status == Status.OPPRETTET &&
-                    it.avklaringsbehovKode == Definisjon.KVALITETSSIKRING.kode.name
-        }
-        val erHosKvalitetssikrer =
-            oppgaveOppdatering.aktivtAvklaringsbehov?.kode == Definisjon.KVALITETSSIKRING.kode.name
+        val forrigeAvklaringsbehovKode = eksisterendeOppgaver.firstOrNull { it.status == Status.OPPRETTET }
+            ?.let { AvklaringsbehovKode(it.avklaringsbehovKode) }
 
-        val overgangKvalitetssikrer = !varHosKvalitetssikrer && erHosKvalitetssikrer
+        val nyAvklaringsbehovKode = oppgaveOppdatering.aktivtAvklaringsbehov
+
+        val saksbehandlerTypeEndret = forrigeAvklaringsbehovKode != null && nyAvklaringsbehovKode != null &&
+                forrigeAvklaringsbehovKode != nyAvklaringsbehovKode && !sammeSaksbehandlerType(forrigeAvklaringsbehovKode, nyAvklaringsbehovKode)
 
         when (oppgaveOppdatering.behandlingStatus) {
             BehandlingStatus.LUKKET -> avslutteOppgaver(eksisterendeOppgaver)
             else -> oppdaterOppgaver(oppgaveOppdatering, oppgaveMap)
         }
 
-        markeringService.opprettMarkeringHendelser(oppgaveOppdatering, overgangKvalitetssikrer).let { endringer ->
+        markeringService.opprettMarkeringHendelser(oppgaveOppdatering, saksbehandlerTypeEndret).let { endringer ->
             if (endringer.any { it.erEndret() }) sendOppgaveStatusOppdatert(oppgaveOppdatering.referanse)
         }
 

@@ -19,19 +19,19 @@ class MarkeringService(
     private val HASTEMARKERING_BEGRUNNELSE_SONING = "Ny soning, mulig stans"
     private val AVSLAG_11_5_BEGRUNNELSE = "Førstegangsbehandling er innstilt til avslag på § 11-5"
 
-    fun opprettMarkeringHendelser(oppgaveOppdatering: OppgaveOppdatering, overgangKvalitetssikrer: Boolean): List<Endring> {
+    fun opprettMarkeringHendelser(oppgaveOppdatering: OppgaveOppdatering, saksbehandlerTypeEndret: Boolean): List<Endring> {
         return listOf(
             oppdaterHastemarkeringForSoning(oppgaveOppdatering),
             oppdaterAvslagSykdomMarkering(oppgaveOppdatering),
-            oppdaterKlarTilBehandlingMarkering(oppgaveOppdatering, overgangKvalitetssikrer)
+            oppdaterKlarTilBehandlingMarkering(oppgaveOppdatering, saksbehandlerTypeEndret)
         )
     }
 
-    fun oppdaterKlarTilBehandlingMarkering(oppgaveOppdatering: OppgaveOppdatering, overgangKvalitetssikrer: Boolean): Endring {
+    fun oppdaterKlarTilBehandlingMarkering(oppgaveOppdatering: OppgaveOppdatering, saksbehandlerTypeEndret: Boolean): Endring {
         val referanse = oppgaveOppdatering.referanse
         val eksistererKlarTilBehandling = finnEksisterendeKlarTilBehandling(oppgaveOppdatering.referanse)
 
-        if (overgangKvalitetssikrer && eksistererKlarTilBehandling ) {
+        if (saksbehandlerTypeEndret && eksistererKlarTilBehandling) {
             markeringRepository.lagreMarkeringHendelse(
                 referanse = referanse,
                 markering = Markering(
