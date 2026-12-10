@@ -1526,19 +1526,9 @@ class OppdaterOppgaveServiceTest {
     }
 
     @Test
-    fun `Postmottak skal ikke arve Arena-saksnummer fra 11-12-oppgave`() {
-        val saksnummer = Saksnummer("112244")
+    fun `Postmottak skal ikke få saksnummer fra 11-12-oppgave på samme person`() {
         val nå = LocalDateTime.now()
 
-        sendBehandlingFlytStoppetHendelse(
-            behandlingFlytHendelse(
-                saksnummer, BehandlingReferanse(UUID.randomUUID()), aktivtAvklaringsbehov = Definisjon.AVKLAR_SYKDOM
-            ) {
-                avklaringsbehov(Definisjon.AVKLAR_SYKDOM, AvklaringsbehovStatus.OPPRETTET) {
-                    endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå.minusHours(2))
-                }
-            }
-        )
         sendOppgaveOppdatering(vurdering1112Hendelse(UUID.randomUUID(), Vurdering1112Status.ÅPEN).tilOppgaveOppdatering())
 
         val behandlingsRefPostmottak = BehandlingReferanse(UUID.randomUUID())
@@ -1569,7 +1559,7 @@ class OppdaterOppgaveServiceTest {
         )
 
         val oppgavePostmottak = hentOppgaverForBehandling(behandlingsRefPostmottak).first()
-        assertThat(oppgavePostmottak.saksnummer).isEqualTo(saksnummer.toString())
+        assertThat(oppgavePostmottak.saksnummer).isNull()
     }
 
     @Test
