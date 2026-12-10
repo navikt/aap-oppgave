@@ -128,6 +128,17 @@ class Vurdering1112MappingTest {
     }
 
     @Test
+    fun `manglende vurdertAv gir ukjent ikke-beslutter`() {
+        val oppdatering = hendelse(
+            Vurdering1112Status.TIL_BESLUTNING,
+            sendtTilBeslutningAv = "V123456",
+            vurdertAv = null,
+        ).tilOppgaveOppdatering()
+
+        assertThat(oppdatering.saksbehandlereSomIkkeKanBeslutte).isNull()
+    }
+
+    @Test
     fun `avviser til beslutning uten sendtTilBeslutningAv`() {
         assertThrows<IllegalArgumentException> {
             hendelse(Vurdering1112Status.TIL_BESLUTNING).tilOppgaveOppdatering()
@@ -157,7 +168,7 @@ class Vurdering1112MappingTest {
         sendtTilBeslutningAv: String? = null,
         sendtTilBeslutningTidspunkt: LocalDateTime? = sendtTilBeslutningAv?.let { nå.minusHours(2) },
         retur: Vurdering1112Retur? = null,
-        vurdertAv: List<String> = emptyList(),
+        vurdertAv: List<String>? = null,
     ) = Vurdering1112OppdatertHendelse(
         referanse = UUID.randomUUID(),
         arenasaksnummer = "2024-123",

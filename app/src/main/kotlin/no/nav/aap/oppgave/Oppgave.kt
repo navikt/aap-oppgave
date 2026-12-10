@@ -10,6 +10,7 @@ import no.nav.aap.oppgave.verdityper.ReturStatus
 import no.nav.aap.oppgave.verdityper.Status
 import no.nav.aap.oppgave.verdityper.ÅrsakTilReturKode
 import no.nav.aap.oppgave.uføreVedtak.UføreVedtak
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112AvklaringsbehovKoder
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -104,7 +105,9 @@ data class Oppgave(
 
     val harStrengtFortroligAdresse: Boolean = enhet == Enhet.NAV_VIKAFOSSEN.kode
 
-    private fun erBeslutterOppgave(): Boolean = AvklaringsbehovKode(avklaringsbehovKode) in AVKLARINGSBEHOV_FOR_BESLUTTER
+    private fun erBeslutterOppgave(): Boolean =
+        AvklaringsbehovKode(avklaringsbehovKode) in AVKLARINGSBEHOV_FOR_BESLUTTER
+                || avklaringsbehovKode == Vurdering1112AvklaringsbehovKoder.BESLUTT_11_12.kode
 
     fun harBeslutterbegrensning(ident: String): Boolean {
         val erUtelukketSomBeslutter = saksbehandlereSomIkkeKanBeslutte?.contains(ident) == true

@@ -12,6 +12,8 @@ import java.util.UUID
  * @param sendtTilBeslutningTidspunkt Når vurderingen sist ble sendt til beslutning. Påkrevd sammen med [sendtTilBeslutningAv].
  * @param retur Siste retur fra beslutter. Påkrevd for [Vurdering1112Status.SENDT_TILBAKE].
  * @param vurdertAv Identer som har gjort vurderinger i saken, og som derfor ikke kan beslutte den.
+ *  `null` betyr at listen ikke er sendt med, og da beholder oppgave den som er lagret fra før.
+ *  Tom liste betyr at ingen er utelukket.
  */
 data class Vurdering1112OppdatertHendelse(
     val referanse: UUID,
@@ -22,7 +24,7 @@ data class Vurdering1112OppdatertHendelse(
     val sendtTilBeslutningAv: String? = null,
     val sendtTilBeslutningTidspunkt: LocalDateTime? = null,
     val retur: Vurdering1112Retur? = null,
-    val vurdertAv: List<String> = emptyList(),
+    val vurdertAv: List<String>? = null,
 )
 
 enum class Vurdering1112Status {

@@ -794,6 +794,28 @@ class OppgaveApiTest {
     }
 
     @Test
+    fun `beslutteroppgave for Arena 11-12 viser beslutterbegrensning for den som har vurdert`() {
+        val referanse = UUID.randomUUID()
+        val tilBeslutning = Vurdering1112OppdatertHendelse(
+            referanse = referanse,
+            arenasaksnummer = "2024-789",
+            personIdent = "12345678910",
+            opprettetTidspunkt = LocalDateTime.now().minusDays(1),
+            status = Vurdering1112Status.TIL_BESLUTNING,
+            sendtTilBeslutningAv = "V123456",
+            sendtTilBeslutningTidspunkt = LocalDateTime.now().minusHours(1),
+        )
+        oppdaterVurdering1112Oppgaver(tilBeslutning)
+        val innloggetIdent = identTilInnloggetBruker(referanse)
+
+        oppdaterVurdering1112Oppgaver(tilBeslutning.copy(vurdertAv = listOf("Z999999")))
+        assertThat(oppgavelisteTagsPåOppgavelisten(referanse).harBeslutterbegrensning).isFalse()
+
+        oppdaterVurdering1112Oppgaver(tilBeslutning.copy(vurdertAv = listOf(innloggetIdent)))
+        assertThat(oppgavelisteTagsPåOppgavelisten(referanse).harBeslutterbegrensning).isTrue()
+    }
+
+    @Test
     fun `gjenstående sykedager følger behandlingen når avklaringsbehov bytter og beholder null-felt og tidligere grunnlag`() {
         val behandlingRef = UUID.randomUUID()
         val saksnummer = "1003"

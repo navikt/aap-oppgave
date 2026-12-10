@@ -1691,12 +1691,30 @@ class OppdaterOppgaveServiceTest {
         assertThat(andre.saksnummer).isEqualTo(første.saksnummer)
     }
 
+    @Test
+    fun `hendelse uten vurdertAv beholder lagrede ikke-besluttere`() {
+        val referanse = UUID.randomUUID()
+        val behandlingsref = BehandlingReferanse(referanse)
+
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(
+                referanse, Vurdering1112Status.TIL_BESLUTNING, sendtTilBeslutningAv = "V123456", vurdertAv = listOf("V123456")
+            ).tilOppgaveOppdatering()
+        )
+        sendOppgaveOppdatering(
+            vurdering1112Hendelse(referanse, Vurdering1112Status.TIL_BESLUTNING, sendtTilBeslutningAv = "V123456")
+                .tilOppgaveOppdatering()
+        )
+
+        assertThat(hentIkkeBesluttere(behandlingsref)).containsExactly("V123456")
+    }
+
     private fun vurdering1112Hendelse(
         referanse: UUID,
         status: Vurdering1112Status,
         sendtTilBeslutningAv: String? = null,
         retur: Vurdering1112Retur? = null,
-        vurdertAv: List<String> = emptyList(),
+        vurdertAv: List<String>? = null,
     ) = Vurdering1112OppdatertHendelse(
         referanse = referanse,
         arenasaksnummer = "2024-123",
