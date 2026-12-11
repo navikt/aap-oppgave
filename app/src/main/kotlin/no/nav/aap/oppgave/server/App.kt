@@ -143,7 +143,7 @@ internal fun Application.server(dbConfig: DbConfig, prometheus: PrometheusMeterR
                 oppdaterPåminnelseApi(dataSource, prometheus)
                 // Plukk/endre oppgave
                 plukkOppgaveApi(dataSource, prometheus, enhetService, nomApiGateway)
-                avreserverOppgave(dataSource, prometheus, nomApiGateway)
+                avreserverOppgave(dataSource, nomApiGateway)
                 mottattDokumentApi(dataSource, prometheus)
                 tildelOppgaveApi(dataSource, enhetService, norgGateway, prometheus, nomApiGateway)
                 // Hent oppgave(r)
