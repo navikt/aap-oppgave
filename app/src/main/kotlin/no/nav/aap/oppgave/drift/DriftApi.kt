@@ -66,7 +66,9 @@ fun NormalOpenAPIRoute.driftApi(
         }
 
         route("/oppgave/behandling/{referanse}") {
-            post<BehandlingReferanse, List<OppgaveDriftsinfoDTO>, Unit> { params, _ ->
+            authorizedPost<BehandlingReferanse, List<OppgaveDriftsinfoDTO>, Unit>(
+                RollerConfig(listOf(Drift, DriftLes))
+            ) { params, _ ->
                 val oppgaver = dataSource.transaction { connection ->
                     val historikkRepository = OppgaveHistorikkRepository(connection)
 
