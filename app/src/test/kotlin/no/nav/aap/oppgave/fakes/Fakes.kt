@@ -13,6 +13,7 @@ import java.util.*
 
 data class FakesConfig(
     var negativtSvarFraTilgangForBehandling: Set<UUID> = setOf(),
+    var negativtSvarFraTilgangForPerson: Set<String> = setOf(),
     var relaterteIdenterPåBehandling: List<String> = emptyList(),
 )
 
