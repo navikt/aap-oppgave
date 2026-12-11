@@ -53,7 +53,7 @@ class FjernOppgaverFraDeaktiverteBrukereJobb(
 
 
         oppgaverSomMåOppdateres.forEach {
-            repository.avreserverOppgave(OppgaveId(it.oppgaveId, it.versjon), "KELVIN")
+            repository.avreserverOppgave(OppgaveId(it.oppgaveId, it.versjon), "Kelvin")
             sendOppgaveStatusOppdatering(
                 oppgaveId = OppgaveId(it.oppgaveId, it.versjon),
                 hendelseType = HendelseType.AVRESERVERT,

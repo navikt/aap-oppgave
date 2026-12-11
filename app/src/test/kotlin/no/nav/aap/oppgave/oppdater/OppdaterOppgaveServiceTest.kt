@@ -56,6 +56,7 @@ import no.nav.aap.oppgave.uføreVedtak.UføreVedtakRepository
 import no.nav.aap.oppgave.unleash.UnleashService
 import no.nav.aap.oppgave.unleash.UnleashServiceProvider
 import no.nav.aap.oppgave.verdityper.MarkeringForBehandling
+import no.nav.aap.oppgave.verdityper.MarkeringHendelseType
 import no.nav.aap.oppgave.verdityper.ReturStatus
 import no.nav.aap.oppgave.verdityper.Status
 import no.nav.aap.postmottak.kontrakt.hendelse.DokumentflytStoppetHendelse
@@ -1586,6 +1587,109 @@ class OppdaterOppgaveServiceTest {
         sendBehandlingFlytStoppetHendelse(hendelse)
         assertThat(
             hentGjeldendeMarkeringerForBehandling(behandlingsref).any { it.markeringType == MarkeringForBehandling.HASTER }).isFalse()
+    }
+
+    @Test
+    fun `overgang til kvalitetssikring fjerner KLAR_TIL_BEHANDLING markering`() {
+        val behandlingsref = BehandlingReferanse(UUID.randomUUID())
+        val saksnummer = Saksnummer("123")
+        val nå = LocalDateTime.now()
+
+        val hendelseSykdom = behandlingFlytHendelse(
+            saksnummer = saksnummer,
+            referanse = behandlingsref,
+            behandlingType = TypeBehandling.Førstegangsbehandling,
+            aktivtAvklaringsbehov = Definisjon.AVKLAR_SYKDOM
+        ) {
+            avklaringsbehov(definisjon = Definisjon.AVKLAR_SYKDOM, AvklaringsbehovStatus.OPPRETTET) {
+                endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå.minusHours(2))
+            }
+        }
+
+        val hendelseKvalitetssikrer = behandlingFlytHendelse(
+            saksnummer = saksnummer,
+            referanse = behandlingsref,
+            behandlingType = TypeBehandling.Førstegangsbehandling,
+            aktivtAvklaringsbehov = Definisjon.KVALITETSSIKRING
+        ) {
+            avklaringsbehov(definisjon = Definisjon.KVALITETSSIKRING, AvklaringsbehovStatus.OPPRETTET) {
+                endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå.minusHours(1))
+            }
+        }
+
+        sendBehandlingFlytStoppetHendelse(hendelseSykdom)
+
+        dataSource.transaction { connection ->
+            MarkeringRepository(connection).lagreMarkeringHendelse(
+                referanse = behandlingsref.referanse,
+                markering = Markering(
+                    markeringType = MarkeringForBehandling.KLAR_TIL_BEHANDLING,
+                    opprettetAv = "saksbehandler",
+                    opprettetTidspunkt = LocalDateTime.now().minusSeconds(1),
+                    hendelseType = MarkeringHendelseType.OPPRETTET
+                )
+            )
+        }
+
+        assertThat(
+            hentGjeldendeMarkeringerForBehandling(behandlingsref)
+                .map { it.markeringType }
+        ).contains(MarkeringForBehandling.KLAR_TIL_BEHANDLING)
+
+
+        sendBehandlingFlytStoppetHendelse(hendelseKvalitetssikrer)
+
+        assertThat(
+            hentGjeldendeMarkeringerForBehandling(behandlingsref)
+                .map { it.markeringType }
+        ).doesNotContain(MarkeringForBehandling.KLAR_TIL_BEHANDLING)
+    }
+
+    @Test
+    fun `markering fra kvalitetssikring fjerner ikke KLAR_TIL_BEHANDLING markering`() {
+        val behandlingsref = BehandlingReferanse(UUID.randomUUID())
+        val saksnummer = Saksnummer("123")
+        val nå = LocalDateTime.now()
+
+        val forsteKsHendelse = behandlingFlytHendelse(
+            saksnummer = saksnummer,
+            referanse = behandlingsref,
+            behandlingType = TypeBehandling.Førstegangsbehandling,
+            aktivtAvklaringsbehov = Definisjon.KVALITETSSIKRING
+        ) {
+            avklaringsbehov(definisjon = Definisjon.KVALITETSSIKRING, AvklaringsbehovStatus.OPPRETTET) {
+                endring(AvklaringsbehovStatus.OPPRETTET, "Kelvin", nå.minusHours(2))
+            }
+        }
+
+        val andreKsHendelse = forsteKsHendelse.copy(hendelsesTidspunkt = nå.minusHours(1))
+
+        sendBehandlingFlytStoppetHendelse(forsteKsHendelse)
+
+        dataSource.transaction { connection ->
+            MarkeringRepository(connection).lagreMarkeringHendelse(
+                referanse = behandlingsref.referanse,
+                markering = Markering(
+                    markeringType = MarkeringForBehandling.KLAR_TIL_BEHANDLING,
+                    opprettetAv = "saksbehandler",
+                    opprettetTidspunkt = LocalDateTime.now().minusSeconds(1),
+                    hendelseType = MarkeringHendelseType.OPPRETTET
+                )
+            )
+        }
+
+        assertThat(
+            hentGjeldendeMarkeringerForBehandling(behandlingsref)
+                .map { it.markeringType }
+        ).contains(MarkeringForBehandling.KLAR_TIL_BEHANDLING)
+
+
+        sendBehandlingFlytStoppetHendelse(andreKsHendelse)
+
+        assertThat(
+            hentGjeldendeMarkeringerForBehandling(behandlingsref)
+                .map { it.markeringType }
+        ).contains(MarkeringForBehandling.KLAR_TIL_BEHANDLING)
     }
 
     @Test
