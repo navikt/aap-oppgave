@@ -40,7 +40,8 @@ internal class AzureTokenGen(private val issuer: String, private val audience: S
                     "roles", roller.ifEmpty {
                         listOf(
                             "oppdater-postmottak-oppgaver",
-                            "oppdater-behandlingsflyt-oppgaver"
+                            "oppdater-behandlingsflyt-oppgaver",
+                            "oppdater-arena-1112-oppgaver"
                         )
                     }
 

@@ -52,6 +52,7 @@ import no.nav.aap.oppgave.oppdater.oppdaterBehandlingOppgaverApi
 import no.nav.aap.oppgave.oppdater.oppdaterPostmottakOppgaverApi
 import no.nav.aap.oppgave.oppdater.oppdaterPåminnelseApi
 import no.nav.aap.oppgave.oppdater.oppdaterTilbakekrevingOppgaverApi
+import no.nav.aap.oppgave.oppdater.oppdaterVurdering1112OppgaverApi
 import no.nav.aap.oppgave.oppgaveliste.mineOppgaverApi
 import no.nav.aap.oppgave.oppgaveliste.oppgavelisteApi
 import no.nav.aap.oppgave.plukk.plukkOppgaveApi
@@ -140,10 +141,11 @@ internal fun Application.server(dbConfig: DbConfig, prometheus: PrometheusMeterR
                 oppdaterBehandlingOppgaverApi(dataSource, enhetService, prometheus, nomApiGateway)
                 oppdaterPostmottakOppgaverApi(dataSource, enhetService, prometheus, nomApiGateway)
                 oppdaterTilbakekrevingOppgaverApi(dataSource, enhetService, prometheus, nomApiGateway)
+                oppdaterVurdering1112OppgaverApi(dataSource, enhetService, prometheus, nomApiGateway)
                 oppdaterPåminnelseApi(dataSource, prometheus)
                 // Plukk/endre oppgave
                 plukkOppgaveApi(dataSource, prometheus, enhetService, nomApiGateway)
-                avreserverOppgave(dataSource, prometheus, nomApiGateway)
+                avreserverOppgave(dataSource, nomApiGateway)
                 mottattDokumentApi(dataSource, prometheus)
                 tildelOppgaveApi(dataSource, enhetService, norgGateway, prometheus, nomApiGateway)
                 // Hent oppgave(r)

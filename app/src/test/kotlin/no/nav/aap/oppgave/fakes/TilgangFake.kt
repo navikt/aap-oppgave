@@ -11,6 +11,7 @@ import io.ktor.server.routing.*
 import kotlinx.coroutines.runBlocking
 import no.nav.aap.oppgave.server.ErrorRespons
 import no.nav.aap.tilgang.BehandlingTilgangRequest
+import no.nav.aap.tilgang.PersonTilgangRequest
 import no.nav.aap.tilgang.TilgangResponse
 
 fun Application.tilgangFake(fakesConfig: FakesConfig) = runBlocking {
@@ -38,6 +39,10 @@ fun Application.tilgangFake(fakesConfig: FakesConfig) = runBlocking {
         }
         post("/tilgang/journalpost") {
             call.respond(TilgangResponse(true))
+        }
+        post("/tilgang/person") {
+            val req = call.receive<PersonTilgangRequest>()
+            call.respond(TilgangResponse(req.personIdent !in fakesConfig.negativtSvarFraTilgangForPerson))
         }
     }
 }
