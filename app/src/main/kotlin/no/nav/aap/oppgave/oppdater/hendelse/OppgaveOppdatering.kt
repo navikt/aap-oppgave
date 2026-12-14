@@ -16,6 +16,7 @@ import java.util.UUID
 
 const val KELVIN = "Kelvin"
 const val TILBAKEKREVING = "Tilbakekreving"
+const val UNNTAKSVURDERING = "Unntaksvurdering"
 
 /**
  * @param reserverTilPerAvklaringsbehov Oppgaver på avklaringsbehov (key) skal reserveres til saksbehandler (value)

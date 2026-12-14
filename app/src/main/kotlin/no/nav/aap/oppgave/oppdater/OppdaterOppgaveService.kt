@@ -31,6 +31,7 @@ import no.nav.aap.oppgave.oppdater.hendelse.Endring
 import no.nav.aap.oppgave.oppdater.hendelse.KELVIN
 import no.nav.aap.oppgave.oppdater.hendelse.OppgaveOppdatering
 import no.nav.aap.oppgave.oppdater.hendelse.TILBAKEKREVING
+import no.nav.aap.oppgave.oppdater.hendelse.UNNTAKSVURDERING
 import no.nav.aap.oppgave.oppdater.hendelse.ÅPNE_STATUSER
 import no.nav.aap.oppgave.plukk.ReserverOppgaveService
 import no.nav.aap.oppgave.prosessering.sendOppgaveStatusOppdatering
@@ -563,6 +564,7 @@ class OppdaterOppgaveService(
     private fun utledSaksnummerFraIdent(ident: String): String? {
         // gitt at postmottak ikke sender saksnummer, utled fra behandlingsflyt-oppgaver om de finnes
         val oppgaverPåBruker = oppgaveRepository.hentOppgaverForIdent(ident)
+            .filter { it.behandlingstype.fraBehandlingsflyt }
         return oppgaverPåBruker.map { it.saksnummer }.firstOrNull()
     }
 
@@ -570,7 +572,11 @@ class OppdaterOppgaveService(
         oppgaver
             .filter { it.status != Status.AVSLUTTET }
             .forEach {
-                val ident = if (it.behandlingstype == Behandlingstype.TILBAKEKREVING) TILBAKEKREVING else KELVIN
+                val ident = when (it.behandlingstype) {
+                    Behandlingstype.TILBAKEKREVING -> TILBAKEKREVING
+                    Behandlingstype.ARENA_UNNTAK_11_12 -> UNNTAKSVURDERING
+                    else -> KELVIN
+                }
                 oppgaveRepository.avsluttOppgave(it.oppgaveId(), ident)
                 log.info("Avsluttet oppgave med ID ${it.oppgaveId()}. Avklaringsbehov: ${it.avklaringsbehovKode}")
                 sendOppgaveStatusOppdatering(it.oppgaveId(), HendelseType.LUKKET, flytJobbRepository)
@@ -591,7 +597,7 @@ class OppdaterOppgaveService(
             return null
         }
 
-        if (sisteAvsluttetAvklaringsbehov.sistEndretAv() == KELVIN || sisteAvsluttetAvklaringsbehov.sistEndretAv() == TILBAKEKREVING) {
+        if (sisteAvsluttetAvklaringsbehov.sistEndretAv() in setOf(KELVIN, TILBAKEKREVING, UNNTAKSVURDERING)) {
             log.info("Siste avsluttede avklaringsbehov ble løst av systembruker ${sisteAvsluttetAvklaringsbehov.sistEndretAv()}, oppgave vil ikke bli reservert.")
         }
 

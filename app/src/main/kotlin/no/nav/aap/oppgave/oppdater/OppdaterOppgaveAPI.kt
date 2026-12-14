@@ -19,6 +19,7 @@ import no.nav.aap.oppgave.mottattdokument.MottattDokumentRepository
 import no.nav.aap.oppgave.oppdater.hendelse.tilOppgaveOppdatering
 import no.nav.aap.oppgave.prosessering.bufretStatistikk
 import no.nav.aap.oppgave.tilbakekreving.TilbakekrevingRepository
+import no.nav.aap.oppgave.unntaksvurdering.Vurdering1112OppdatertHendelse
 import no.nav.aap.postmottak.kontrakt.hendelse.DokumentflytStoppetHendelse
 import no.nav.aap.tilgang.AuthorizationBodyPathConfig
 import no.nav.aap.tilgang.Operasjon
@@ -132,6 +133,46 @@ fun NormalOpenAPIRoute.oppdaterTilbakekrevingOppgaverApi(
     LoggingKontekst(
         saksnummer = request.saksnummer.toString(),
         referanse = request.behandlingref.referanse.toString(),
+    ).use {
+        dataSource.transaction { connection ->
+            bufretStatistikk(connection) { flytJobbRepository ->
+                OppdaterOppgaveService(
+                    enhetService = enhetService,
+                    oppgaveRepository = OppgaveRepository(connection),
+                    flytJobbRepository = flytJobbRepository,
+                    mottattDokumentRepository = MottattDokumentRepository(connection),
+                    tilbakekrevingRepository = TilbakekrevingRepository(connection),
+                    ansattInfoGateway = ansattInfoGateway,
+                    markeringService = MarkeringService(
+                        MarkeringRepository(connection),
+                    ),
+                    uføreVedtakRepository = UføreVedtakRepository(connection),
+                    gjenståendeSykedagerRepository = GjenståendeSykedagerRepository(connection),
+                    ikkeBeslutterRepository = IkkeBeslutterRepository(connection),
+                    nySakEtterOpphørArenaRepository = NySakEtterOpphørArenaRepository(connection),
+                ).håndterNyOppgaveOppdatering(request.tilOppgaveOppdatering())
+            }
+        }
+    }
+    respondWithStatus(HttpStatusCode.OK)
+}
+
+fun NormalOpenAPIRoute.oppdaterVurdering1112OppgaverApi(
+    dataSource: DataSource,
+    enhetService: EnhetService,
+    prometheus: PrometheusMeterRegistry,
+    ansattInfoGateway: AnsattInfoGateway,
+) = route("/oppdater-arena-1112-oppgaver").authorizedPost<Unit, Unit, Vurdering1112OppdatertHendelse>(
+    routeConfig = AuthorizationBodyPathConfig(
+        operasjon = Operasjon.SAKSBEHANDLE,
+        applicationsOnly = true,
+        applicationRole = "oppdater-arena-1112-oppgaver"
+    )
+) { _, request ->
+    prometheus.httpCallCounter("/oppdater-arena-1112-oppgaver").increment()
+    LoggingKontekst(
+        saksnummer = request.arenasaksnummer,
+        referanse = request.referanse.toString(),
     ).use {
         dataSource.transaction { connection ->
             bufretStatistikk(connection) { flytJobbRepository ->
