@@ -1,7 +1,7 @@
 [versions]
-komponenter = "3.0.7"
+komponenter = "3.0.8"
 tilgang = "1.0.247"
-behandlingsflytVersjon = "0.0.687"
+behandlingsflytVersjon = "0.0.688"
 postmottakVersjon = "6.0.17"
 dokumentinnhenting = "0.0.14"
 
