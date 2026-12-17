@@ -504,6 +504,10 @@ class OppgaveRepository(private val connection: DBConnection) {
             sb.append(" AND ${behandlingHarAktivMarkeringClause("('${MarkeringForBehandling.HASTER}')")}")
         }
 
+        if (utvidetFilter.klarTilBehandling == true) {
+            sb.append(" AND ${behandlingHarAktivMarkeringClause("('${MarkeringForBehandling.KLAR_TIL_BEHANDLING}')")}")
+        }
+
         return sb.toString()
     }
 

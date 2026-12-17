@@ -15,6 +15,7 @@ data class UtvidetOppgavelisteFilter (
     val returStatuser: Set<ReturStatus> = emptySet(),
     val markertHaster: Boolean? = null,
     val ventefristUtløpt : Boolean? = null,
+    val klarTilBehandling: Boolean? = null,
     val beløpMerEnn : BigDecimal? = null,
     val beløpMindreEnn: BigDecimal? = null,
     val saksbehandlere: Set<String> = emptySet(),
