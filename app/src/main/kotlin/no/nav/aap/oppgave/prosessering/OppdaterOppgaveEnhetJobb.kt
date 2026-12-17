@@ -11,6 +11,7 @@ import no.nav.aap.oppgave.OppgaveId
 import no.nav.aap.oppgave.OppgaveRepository
 import no.nav.aap.oppgave.enhet.Enhet
 import no.nav.aap.oppgave.klienter.pdl.Adressebeskyttelseskode
+import no.nav.aap.oppgave.klienter.pdl.IPdlGateway
 import no.nav.aap.oppgave.klienter.pdl.PdlGraphqlGateway
 import no.nav.aap.oppgave.statistikk.HendelseType
 import org.slf4j.LoggerFactory
@@ -18,7 +19,7 @@ import org.slf4j.LoggerFactory
 class OppdaterOppgaveEnhetJobb(
     private val repository: OppgaveRepository,
     private val flytJobbRepository: FlytJobbRepository,
-    private val pdlGraphqlGateway: PdlGraphqlGateway,
+    private val pdlGraphqlGateway: IPdlGateway,
 ) : JobbUtfører {
     private val log = LoggerFactory.getLogger(OppdaterOppgaveEnhetJobb::class.java)
 
@@ -42,14 +43,18 @@ class OppdaterOppgaveEnhetJobb(
             .flatMap { identBatch ->
                 pdlGraphqlGateway.hentAdressebeskyttelseForIdenter(identBatch).hentPersonBolk ?: emptyList()
             }
-            .filter {
-                it.person!!.adressebeskyttelse!!
-                    .any { adressebeskyttelse ->
+            .filter { personResultat ->
+                if (personResultat.person == null) {
+                    log.error("Fant ikke person. Statuskode fra PDL: ${personResultat.code}. Relaterte oppgaverId-er: ${oppgaverForIdent[personResultat.ident]?.map { it.oppgaveId }}")
+                }
+                personResultat.person?.adressebeskyttelse
+                    ?.any { adressebeskyttelse ->
                         adressebeskyttelse.gradering == Adressebeskyttelseskode.STRENGT_FORTROLIG ||
-                        adressebeskyttelse.gradering == Adressebeskyttelseskode.STRENGT_FORTROLIG_UTLAND
-                    }
+                                adressebeskyttelse.gradering == Adressebeskyttelseskode.STRENGT_FORTROLIG_UTLAND
+                    } ?: false
             }
             .map { it.ident }
+            .toSet()
 
         val oppgaverSomMåOppdateres = oppgaverForIdent
             .filterKeys { it in identerMedStrengtFortroligAdresse }

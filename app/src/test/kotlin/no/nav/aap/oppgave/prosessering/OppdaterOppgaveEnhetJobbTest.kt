@@ -1,11 +1,5 @@
 package no.nav.aap.oppgave.prosessering
 
-import io.ktor.server.application.Application
-import io.ktor.server.application.ApplicationStopped
-import io.ktor.server.engine.embeddedServer
-import io.ktor.server.netty.Netty
-import io.micrometer.prometheusmetrics.PrometheusConfig
-import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.aap.komponenter.dbconnect.transaction
 import no.nav.aap.komponenter.dbtest.TestDataSource
 import no.nav.aap.motor.FlytJobbRepositoryImpl
@@ -14,27 +8,26 @@ import no.nav.aap.oppgave.Oppgave
 import no.nav.aap.oppgave.OppgaveId
 import no.nav.aap.oppgave.OppgaveRepository
 import no.nav.aap.oppgave.enhet.Enhet
+import no.nav.aap.oppgave.fakes.FORTROLIG_IDENT
 import no.nav.aap.oppgave.fakes.Fakes
-import no.nav.aap.oppgave.fakes.FakesConfig
+import no.nav.aap.oppgave.fakes.IKKE_FUNNET_IDENT
 import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_IDENT
+import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_UTLAND_IDENT
+import no.nav.aap.oppgave.fakes.TOM_ADRESSEBESKYTTELSE_IDENT
+import no.nav.aap.oppgave.fakes.UGRADERT_IDENT
 import no.nav.aap.oppgave.fakes.pdlBatchSizes
 import no.nav.aap.oppgave.fakes.pdlRequestCounter
 import no.nav.aap.oppgave.klienter.pdl.PdlGraphqlGateway
 import no.nav.aap.oppgave.opprettOppgave
-import no.nav.aap.oppgave.server.DbConfig
-import no.nav.aap.oppgave.server.postgreSQLContainer
-import no.nav.aap.oppgave.server.server
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Disabled
-import kotlin.test.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 
-// Denne testen kjører i OppgaveApiTest inntil videre
-@Disabled("Må skrive om fakes til å bruke singleton - får problemer med parallelle kjøringer")
+@ExtendWith(Fakes::class)
 class OppdaterOppgaveEnhetJobbTest {
     private lateinit var dataSource: TestDataSource
 
@@ -46,57 +39,44 @@ class OppdaterOppgaveEnhetJobbTest {
     @AfterEach
     fun tearDown() = dataSource.close()
 
-    companion object {
+    @Test
+    fun `Skal avreservere og flytte oppgaver for begge strengt fortrolige graderinger til Vikafossen`() {
+        val strengtFortroligId = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
+        val strengtFortroligUtlandId =
+            opprettOppgave(personIdent = STRENGT_FORTROLIG_UTLAND_IDENT, dataSource = dataSource)
+        val fortroligId = opprettOppgave(personIdent = FORTROLIG_IDENT, dataSource = dataSource)
+        val ugradertId = opprettOppgave(personIdent = UGRADERT_IDENT, dataSource = dataSource)
+        val utenAdressebeskyttelseId =
+            opprettOppgave(personIdent = TOM_ADRESSEBESKYTTELSE_IDENT, dataSource = dataSource)
 
-        @JvmStatic
-        @AfterAll
-        fun afterAll() {
-            server.stop()
-            fakes.close()
-            postgres.stop()
-        }
+        listOf(strengtFortroligId, strengtFortroligUtlandId, fortroligId, ugradertId, utenAdressebeskyttelseId)
+            .forEach { reserverOppgave(it) }
 
-        private val postgres = postgreSQLContainer()
-        val fakesConfig: FakesConfig = FakesConfig()
-        private val fakes = Fakes(fakesConfig = fakesConfig)
-        private val dbConfig = DbConfig(
-            jdbcUrl = postgres.jdbcUrl,
-            username = postgres.username,
-            password = postgres.password
-        )
+        val fortroligFør = hentOppgave(fortroligId)
+        val ugradertFør = hentOppgave(ugradertId)
+        val utenAdressebeskyttelseFør = hentOppgave(utenAdressebeskyttelseId)
+        assertEquals("saksbehandler", hentOppgave(strengtFortroligId).reservertAv)
+        assertEquals("saksbehandler", hentOppgave(strengtFortroligUtlandId).reservertAv)
 
-        private val prometheus = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
-        private val graphqlGateway = PdlGraphqlGateway.withClientCredentialsRestClient()
+        kjørJobb()
 
-        // Starter server
-        private val server = embeddedServer(Netty, port = 0) {
-            server(dbConfig = dbConfig, prometheus = prometheus)
-            module(fakes)
-        }.start()
-
+        assertFlyttetTilVikafossen(hentOppgave(strengtFortroligId))
+        assertFlyttetTilVikafossen(hentOppgave(strengtFortroligUtlandId))
+        assertEquals(fortroligFør, hentOppgave(fortroligId))
+        assertEquals(ugradertFør, hentOppgave(ugradertId))
+        assertEquals(utenAdressebeskyttelseFør, hentOppgave(utenAdressebeskyttelseId))
     }
 
     @Test
-    fun `Skal avreservere og flytte oppgaver til Vikafossen dersom person har fått strengt fortrolig adresse`() {
-        val oppgaveId1 = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
-        val oppgaveId2 = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
-        val oppgave2Før = hentOppgave(oppgaveId2)
+    fun `Skal flytte øvrige oppgaver selv om PDL ikke finner en av personene`() {
+        val ikkeFunnetId = opprettOppgave(personIdent = IKKE_FUNNET_IDENT, dataSource = dataSource)
+        val strengtFortroligId = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
+        val ikkeFunnetFør = hentOppgave(ikkeFunnetId)
 
+        kjørJobb()
 
-        dataSource.transaction {
-            OppdaterOppgaveEnhetJobb(OppgaveRepository(it), FlytJobbRepositoryImpl(it), graphqlGateway).utfør(
-                JobbInput(
-                    OppdaterOppgaveEnhetJobb
-                )
-            )
-        }
-
-        val oppgave1 = hentOppgave(oppgaveId1)
-        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, oppgave1.enhet)
-        assertNull(oppgave1.reservertAv)
-        assertEquals("Kelvin", oppgave1.endretAv)
-        val oppgave2Etter = hentOppgave(oppgaveId2)
-        assertEquals(oppgave2Før, oppgave2Etter)
+        assertEquals(ikkeFunnetFør, hentOppgave(ikkeFunnetId))
+        assertFlyttetTilVikafossen(hentOppgave(strengtFortroligId))
     }
 
     @Test
@@ -109,13 +89,7 @@ class OppdaterOppgaveEnhetJobbTest {
         pdlRequestCounter = 0
         pdlBatchSizes.clear()
 
-        dataSource.transaction {
-            OppdaterOppgaveEnhetJobb(OppgaveRepository(it), FlytJobbRepositoryImpl(it), graphqlGateway).utfør(
-                JobbInput(
-                    OppdaterOppgaveEnhetJobb
-                )
-            )
-        }
+        kjørJobb()
 
         assertThat(pdlRequestCounter).withFailMessage("Forventet nøyaktig 2 kall til PDL").isEqualTo(2)
 
@@ -128,20 +102,29 @@ class OppdaterOppgaveEnhetJobbTest {
             .isEqualTo(1500)
     }
 
-    private fun hentOppgave(oppgaveId: OppgaveId): Oppgave {
-        return dataSource.transaction { connection ->
-            OppgaveRepository(connection).hentOppgave(oppgaveId.id)
+    private fun kjørJobb() {
+        dataSource.transaction {
+            OppdaterOppgaveEnhetJobb(
+                OppgaveRepository(it),
+                FlytJobbRepositoryImpl(it),
+                PdlGraphqlGateway.withClientCredentialsRestClient()
+            ).utfør(JobbInput(OppdaterOppgaveEnhetJobb))
         }
     }
-}
 
+    private fun assertFlyttetTilVikafossen(oppgave: Oppgave) {
+        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, oppgave.enhet)
+        assertNull(oppgave.reservertAv)
+        assertEquals("Kelvin", oppgave.endretAv)
+    }
 
-private fun Application.module(fakes: Fakes) {
-    // Setter opp virtuell sandkasse lokalt
-    monitor.subscribe(ApplicationStopped) { application ->
-        application.environment.log.info("Server har stoppet")
-        fakes.close()
-        // Release resources and unsubscribe from events
-        application.monitor.unsubscribe(ApplicationStopped) {}
+    private fun reserverOppgave(oppgaveId: OppgaveId) {
+        dataSource.transaction {
+            OppgaveRepository(it).reserverOppgave(oppgaveId, "saksbehandler", "saksbehandler", null)
+        }
+    }
+
+    private fun hentOppgave(oppgaveId: OppgaveId): Oppgave {
+        return dataSource.transaction { OppgaveRepository(it).hentOppgave(oppgaveId.id) }
     }
 }
