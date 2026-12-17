@@ -63,6 +63,9 @@ private fun genererHentAdressebeskytelseOgGeotilknytning(): String {
 private fun genererHentPersonBolkRespons(body: String): String {
     val identer = finnIdenterIBody(body)
     val resultat = identer.joinToString(", ") { ident ->
+        if (ident == IKKE_FUNNET_IDENT) {
+            return@joinToString """{ "ident": "$ident", "person": null, "code": "not_found" }"""
+        }
         """
         {
           "ident": "$ident",
@@ -122,3 +125,4 @@ const val STRENGT_FORTROLIG_UTLAND_IDENT = "22222200000"
 const val FORTROLIG_IDENT = "33333300000"
 const val UGRADERT_IDENT = "55555500000"
 const val TOM_ADRESSEBESKYTTELSE_IDENT = "44444400000"
+const val IKKE_FUNNET_IDENT = "66666600000"

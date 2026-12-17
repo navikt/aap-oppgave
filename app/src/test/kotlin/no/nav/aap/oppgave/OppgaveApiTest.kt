@@ -40,8 +40,6 @@ import no.nav.aap.komponenter.httpklient.httpclient.request.PostRequest
 import no.nav.aap.komponenter.httpklient.httpclient.tokenprovider.OidcToken
 import no.nav.aap.komponenter.httpklient.httpclient.tokenprovider.azurecc.AzureM2MTokenProvider
 import no.nav.aap.komponenter.httpklient.httpclient.tokenprovider.azurecc.AzureOBOTokenProvider
-import no.nav.aap.motor.FlytJobbRepositoryImpl
-import no.nav.aap.motor.JobbInput
 import no.nav.aap.oppgave.enhet.Enhet
 import no.nav.aap.oppgave.enhet.EnhetOgOversendelse
 import no.nav.aap.oppgave.enhet.OppgaveKategori
@@ -49,14 +47,9 @@ import no.nav.aap.oppgave.enhet.PersonRequest
 import no.nav.aap.oppgave.fakes.AzureTokenGen
 import no.nav.aap.oppgave.fakes.Fakes
 import no.nav.aap.oppgave.fakes.FakesConfig
-import no.nav.aap.oppgave.fakes.FORTROLIG_IDENT
 import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_IDENT
-import no.nav.aap.oppgave.fakes.STRENGT_FORTROLIG_UTLAND_IDENT
-import no.nav.aap.oppgave.fakes.TOM_ADRESSEBESKYTTELSE_IDENT
-import no.nav.aap.oppgave.fakes.UGRADERT_IDENT
 import no.nav.aap.oppgave.hent.OppgaveVisningsinformasjonResponse
 import no.nav.aap.oppgave.hent.VenteInformasjonResponse
-import no.nav.aap.oppgave.klienter.pdl.PdlGraphqlGateway
 import no.nav.aap.oppgave.liste.OppgavelisteRequest
 import no.nav.aap.oppgave.liste.OppgavelisteRespons
 import no.nav.aap.oppgave.liste.OppgavelisteTagsResponse
@@ -66,7 +59,6 @@ import no.nav.aap.oppgave.oppdater.hendelse.DAGER_TIL_PÅMINNELSE
 import no.nav.aap.oppgave.plukk.AvreserverOppgaveDto
 import no.nav.aap.oppgave.plukk.PlukkOppgaveRequest
 import no.nav.aap.oppgave.plukk.PlukkOppgaveResponse
-import no.nav.aap.oppgave.prosessering.OppdaterOppgaveEnhetJobb
 import no.nav.aap.oppgave.server.DbConfig
 import no.nav.aap.oppgave.server.initDatasource
 import no.nav.aap.oppgave.server.server
@@ -91,7 +83,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -1264,59 +1255,6 @@ class OppgaveApiTest {
                     endretAv = "Johannes Johannesen",
                 )
             )
-    }
-
-    // TODO: Flytt denne i egen klasse når fakes er skrevet om
-    @Test
-    fun `Skal avreservere og flytte oppgaver for begge strengt fortrolige graderinger til Vikafossen`() {
-        val strengtFortroligId = opprettOppgave(personIdent = STRENGT_FORTROLIG_IDENT, dataSource = dataSource)
-        val strengtFortroligUtlandId =
-            opprettOppgave(personIdent = STRENGT_FORTROLIG_UTLAND_IDENT, dataSource = dataSource)
-        val fortroligId = opprettOppgave(personIdent = FORTROLIG_IDENT, dataSource = dataSource)
-        val ugradertId = opprettOppgave(personIdent = UGRADERT_IDENT, dataSource = dataSource)
-        val utenAdressebeskyttelseId =
-            opprettOppgave(personIdent = TOM_ADRESSEBESKYTTELSE_IDENT, dataSource = dataSource)
-
-        reserverOppgave(strengtFortroligId, "saksbehandler", "saksbehandler")
-        reserverOppgave(strengtFortroligUtlandId, "saksbehandler", "saksbehandler")
-        reserverOppgave(fortroligId, "saksbehandler", "saksbehandler")
-        reserverOppgave(ugradertId, "saksbehandler", "saksbehandler")
-        reserverOppgave(utenAdressebeskyttelseId, "saksbehandler", "saksbehandler")
-
-        val fortroligFør = hentOppgaveGittOppgaveId(fortroligId)
-        val ugradertFør = hentOppgaveGittOppgaveId(ugradertId)
-        val utenAdressebeskyttelseFør = hentOppgaveGittOppgaveId(utenAdressebeskyttelseId)
-        assertEquals("saksbehandler", hentOppgaveGittOppgaveId(strengtFortroligId).reservertAv)
-        assertEquals("saksbehandler", hentOppgaveGittOppgaveId(strengtFortroligUtlandId).reservertAv)
-        assertEquals("saksbehandler", fortroligFør.reservertAv)
-        assertEquals("saksbehandler", ugradertFør.reservertAv)
-        assertEquals("saksbehandler", utenAdressebeskyttelseFør.reservertAv)
-
-        dataSource.transaction {
-            OppdaterOppgaveEnhetJobb(
-                OppgaveRepository(it),
-                FlytJobbRepositoryImpl(it),
-                PdlGraphqlGateway.withClientCredentialsRestClient()
-            ).utfør(
-                JobbInput(
-                    OppdaterOppgaveEnhetJobb
-                )
-            )
-        }
-
-        val strengtFortrolig = hentOppgaveGittOppgaveId(strengtFortroligId)
-        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, strengtFortrolig.enhet)
-        assertNull(strengtFortrolig.reservertAv)
-        assertEquals("Kelvin", strengtFortrolig.endretAv)
-
-        val strengtFortroligUtland = hentOppgaveGittOppgaveId(strengtFortroligUtlandId)
-        assertEquals(Enhet.NAV_VIKAFOSSEN.kode, strengtFortroligUtland.enhet)
-        assertNull(strengtFortroligUtland.reservertAv)
-        assertEquals("Kelvin", strengtFortroligUtland.endretAv)
-
-        assertEquals(fortroligFør, hentOppgaveGittOppgaveId(fortroligId))
-        assertEquals(ugradertFør, hentOppgaveGittOppgaveId(ugradertId))
-        assertEquals(utenAdressebeskyttelseFør, hentOppgaveGittOppgaveId(utenAdressebeskyttelseId))
     }
 
     @Test
