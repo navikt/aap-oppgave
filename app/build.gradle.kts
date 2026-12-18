@@ -15,6 +15,16 @@ tasks.register<JavaExec>("genererOpenApiJson") {
     mainClass.set("no.nav.aap.oppgave.server.GenererOpenApiJsonKt")
 }
 
+val composeUp  = tasks.register<Exec>("dockerCompose") {
+    description = "Kjør opp docker-compose up -d"
+    commandLine("docker-compose", "up", "-d")
+}
+
+val composeDown = tasks.register<Exec>("dockerComposedown") {
+    description = "Ta ned docker-containere"
+    commandLine("docker-compose", "down")
+}
+
 tasks.register<JavaExec>("runTestApp") {
     description = "Kjør TestApp mot lokal behandlingsflyt"
     classpath = sourceSets.test.get().runtimeClasspath
@@ -27,6 +37,7 @@ tasks.register<JavaExec>("runTestApp") {
         "INTEGRASJON_BEHANDLINGSFLYT_URL" to "http://localhost:8080",
         "LOKAL_BEHANDLINGSFLYT_AZURE_PORT" to "8081",
     )
+    dependsOn(composeUp)
 }
 
 tasks.register<JavaExec>("runTestAppMotBehandlingsflyt") {
@@ -42,6 +53,7 @@ tasks.register<JavaExec>("runTestAppMotBehandlingsflyt") {
         "LOKAL_BEHANDLINGSFLYT_AZURE_PORT" to "8081",
         "HTTP_PORT" to "8084",
     )
+    dependsOn(composeUp)
 }
 
 dependencies {
