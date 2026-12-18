@@ -1,17 +1,16 @@
-// Kotlin konfigurasjonen er gitt av pluginen 'aap.conventions' i buildSrc
-// og settings.gradle.kts
-
 plugins {
-    // Provides a no-op 'build' lifecycle task
     base
-    id("aap.conventions")
+    // Del Kotlin-pluginens classpath med modulene, også appen som laster Ktor-pluginen.
+    id("aap.conventions") apply false
 }
 
-// Call the tasks of the subprojects
-subprojects {
-    // no-op; just ensuring subprojects are configured
+tasks.register("test") {
+    group = "verification"
+    description = "Runs the tests in all subprojects."
+    dependsOn(subprojects.map { "${it.path}:test" })
 }
-for (taskName in listOf<String>("clean", "build", "assemble", "check")) {
+
+for (taskName in listOf("clean", "build", "assemble", "check")) {
     tasks.named(taskName) {
         dependsOn(subprojects.map { it.path + ":$taskName" })
     }

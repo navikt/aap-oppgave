@@ -89,8 +89,6 @@ dependencies {
     runtimeOnly(kelvinLibs.postgresql)
 
     testImplementation(kelvinLibs.nimbus.jose.jwt)
-    testImplementation(kelvinLibs.junit.jupiter.api)
-    testRuntimeOnly(kelvinLibs.junit.jupiter.engine)
     testImplementation(kelvinLibs.testcontainers.junit.jupiter)
     testImplementation(kelvinLibs.assertj.core)
     testImplementation(kelvinLibs.testcontainers.postgresql)
